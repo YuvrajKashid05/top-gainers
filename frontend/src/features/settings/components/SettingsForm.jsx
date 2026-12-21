@@ -49,9 +49,9 @@ export default function SettingsForm({ settings, theme, saving, error, success, 
           ))}
         </div>
         <Field
-          label="Under-price threshold (₹)"
+          label="Minimum price threshold (₹)"
           htmlFor="minPrice"
-          help="Stocks qualify when current LTP is below this value."
+          help="NSE securities qualify when current LTP is above this value."
         >
           <input
             id="minPrice"
@@ -91,11 +91,7 @@ export default function SettingsForm({ settings, theme, saving, error, success, 
             </span>
           </div>
         </Field>
-        <Field
-          label="Market session"
-          htmlFor="market-session"
-          help="Fixed to NSE equity cash market."
-        >
+        <Field label="Market session" htmlFor="market-session" help="NSE equity series.">
           <div id="market-session" className="grid grid-cols-2 gap-2">
             <div className="badge-panel">NSE</div>
             <div className="badge-panel">EQ only</div>

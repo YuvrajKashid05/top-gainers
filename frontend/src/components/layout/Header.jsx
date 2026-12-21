@@ -27,6 +27,15 @@ export default function Header() {
             {label}
           </NavLink>
         ))}
+        {window.sessionStorage.getItem('market-auth-token') && (
+          <button
+            type="button"
+            className="ml-auto self-center text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+            onClick={() => window.dispatchEvent(new window.Event('market-sign-out'))}
+          >
+            Sign out
+          </button>
+        )}
       </nav>
     </header>
   );

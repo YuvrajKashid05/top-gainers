@@ -15,8 +15,11 @@ import {
   topController,
 } from '../controllers/market.controller.js';
 import { validate } from '../middleware/validate.js';
+import { env } from '../config/env.js';
+import { authenticateCredentials, createAuthToken, requireAuth } from '../middleware/auth.js';
 import { historyQuerySchema, symbolParamsSchema } from '../validators/market.validators.js';
 import { settingsSchema } from '../validators/settings.validators.js';
+import { z } from 'zod';
 
 const router = Router();
 const refreshLimiter = rateLimit({
@@ -32,10 +35,41 @@ const writeLimiter = rateLimit({
   legacyHeaders: false,
 });
 const exportQuerySchema = historyQuerySchema.omit({ page: true, pageSize: true });
+const loginSchema = z.object({
+  username: z.string().min(1).max(200),
+  password: z.string().min(1).max(200),
+});
 
 router.get('/health', (_req, res) =>
-  res.json({ success: true, service: 'nse-top-gainers', timestamp: new Date().toISOString() }),
+  res.json({
+    success: true,
+    service: 'nse-top-gainers',
+    timestamp: new Date().toISOString(),
+    authRequired: env.APP_AUTH_ENABLED,
+  }),
 );
+router.post(
+  '/auth/login',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+  }),
+  validate({ body: loginSchema }),
+  (req, res) => {
+    if (!authenticateCredentials(req.validated.body.username, req.validated.body.password)) {
+      return res
+        .status(401)
+        .json({ success: false, message: 'Username or password is incorrect.' });
+    }
+    return res.json({
+      success: true,
+      token: createAuthToken(req.validated.body.username),
+    });
+  },
+);
+router.use(requireAuth);
 router.get('/market/top', topController);
 router.get('/market/latest', latestController);
 router.get('/market/history', validate({ query: historyQuerySchema }), historyController);

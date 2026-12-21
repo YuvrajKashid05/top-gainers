@@ -158,6 +158,13 @@ async function withRetry(operation, retries = env.MAX_RETRIES) {
   throw lastError;
 }
 
+export function isNseEquity(item) {
+  if (!item || typeof item !== 'object') return false;
+  const exchange = String(item.exch_seg || '').toUpperCase();
+  const symbol = String(item.symbol || '').toUpperCase();
+  return exchange === 'NSE' && Boolean(item.token) && symbol.endsWith('-EQ');
+}
+
 export async function loadNseEquityInstruments(force = false) {
   if (
     !force &&
@@ -177,20 +184,20 @@ export async function loadNseEquityInstruments(force = false) {
   if (!Array.isArray(response.data))
     throw new Error('Angel One instrument master returned an unexpected response');
 
-  instruments = response.data
-    .filter((item) => {
-      const exchange = String(item.exch_seg || '').toUpperCase();
-      const symbol = String(item.symbol || '').toUpperCase();
-      return exchange === 'NSE' && symbol.endsWith('-EQ') && Boolean(item.token);
-    })
-    .map((item) => ({
-      token: String(item.token),
-      symbol: String(item.name || item.symbol || '').trim(),
-      tradingSymbol: String(item.symbol || '').trim(),
-      companyName: String(item.name || '').trim() || null,
-      exchange: 'NSE',
-      instrumentType: 'EQ',
-    }));
+  instruments = response.data.filter(isNseEquity).map((item) => ({
+    token: String(item.token),
+    symbol: String(item.name || item.symbol || '').trim(),
+    tradingSymbol: String(item.symbol || '').trim(),
+    companyName: String(item.name || '').trim() || null,
+    exchange: 'NSE',
+    instrumentType: String(
+      item.instrumenttype ||
+        String(item.symbol || '')
+          .split('-')
+          .pop() ||
+        'UNKNOWN',
+    ).toUpperCase(),
+  }));
 
   instrumentsLoadedAt = Date.now();
   return instruments;
@@ -247,14 +254,14 @@ async function quoteBatch(tokens) {
   return response.data?.data?.fetched || [];
 }
 
-function normalizeQuote(quote, instrumentMap, maxPrice) {
+export function normalizeQuote(quote, instrumentMap, minPrice) {
   const token = String(quote.symbolToken || quote.symboltoken || '');
   const instrument = instrumentMap.get(token);
   if (!instrument) return null;
 
   const ltp = numberOrNull(quote.ltp ?? quote.lastPrice);
   const previousClose = numberOrNull(quote.close ?? quote.previousClose ?? quote.prevClose);
-  if (ltp === null || previousClose === null || previousClose <= 0 || ltp >= maxPrice) return null;
+  if (ltp === null || previousClose === null || previousClose <= 0 || ltp <= minPrice) return null;
 
   const changeValue = numberOrNull(quote.netChange ?? quote.net_change) ?? ltp - previousClose;
   const changePercent =
@@ -276,7 +283,7 @@ function normalizeQuote(quote, instrumentMap, maxPrice) {
     tradingSymbol: instrument.tradingSymbol,
     companyName: instrument.companyName,
     token,
-    instrumentType: 'EQ',
+    instrumentType: instrument.instrumentType,
     ltp,
     previousClose,
     changeValue,

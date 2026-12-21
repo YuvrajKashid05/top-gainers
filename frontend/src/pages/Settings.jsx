@@ -1,7 +1,7 @@
-import { Save, Settings2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { api } from "../services/api.js";
-import { useTheme } from "../context/ThemeContext.jsx";
+import { Save, Settings2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { api } from '../services/api.js';
+import { useTheme } from '../context/ThemeContext.jsx';
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
@@ -10,13 +10,13 @@ export default function Settings() {
     minPrice: 20,
     historyDays: 5,
     refreshInterval: 5,
-    theme: "system",
+    theme: 'system',
   });
   const [status, setStatus] = useState({
     loading: true,
     saving: false,
-    error: "",
-    success: "",
+    error: '',
+    success: '',
   });
   useEffect(() => {
     api
@@ -31,14 +31,14 @@ export default function Settings() {
           loading: false,
           saving: false,
           error: e.message,
-          success: "",
+          success: '',
         }),
       );
   }, []);
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   async function save(e) {
     e.preventDefault();
-    setStatus((s) => ({ ...s, saving: true, error: "", success: "" }));
+    setStatus((s) => ({ ...s, saving: true, error: '', success: '' }));
     try {
       const result = await api.saveSettings({
         ...form,
@@ -50,21 +50,20 @@ export default function Settings() {
       });
       setForm(result.settings);
       setTheme(result.settings.theme);
-      let refreshNote =
-        "The next scheduled market refresh will use the new configuration.";
+      let refreshNote = 'The next scheduled market refresh will use the new configuration.';
       try {
         const refresh = await api.refresh();
         if (refresh.ok)
           refreshNote =
-            "Settings saved and the dashboard was refreshed with the new configuration.";
+            'Settings saved and the dashboard was refreshed with the new configuration.';
       } catch {
         refreshNote =
-          "Settings saved. The next scheduled market refresh will use the new configuration.";
+          'Settings saved. The next scheduled market refresh will use the new configuration.';
       }
       setStatus({
         loading: false,
         saving: false,
-        error: "",
+        error: '',
         success: refreshNote,
       });
     } catch (e2) {
@@ -72,16 +71,12 @@ export default function Settings() {
         ...s,
         saving: false,
         error: e2.message,
-        success: "",
+        success: '',
       }));
     }
   }
   if (status.loading)
-    return (
-      <div className="p-12 text-center text-sm text-slate-500">
-        Loading settings…
-      </div>
-    );
+    return <div className="p-12 text-center text-sm text-slate-500">Loading settings…</div>;
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
@@ -90,8 +85,7 @@ export default function Settings() {
         </div>
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="mt-1 text-sm text-slate-500">
-          These values are persisted in SQLite and used dynamically by the
-          backend.
+          These values are persisted in SQLite and used dynamically by the backend.
         </p>
       </div>
       <form
@@ -108,7 +102,7 @@ export default function Settings() {
             max="100"
             required
             value={form.topN}
-            onChange={(e) => set("topN", e.target.value)}
+            onChange={(e) => set('topN', e.target.value)}
             className="input"
           />
         </Field>
@@ -117,16 +111,16 @@ export default function Settings() {
             <button
               type="button"
               key={n}
-              onClick={() => set("topN", n)}
-              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${Number(form.topN) === n ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40" : "dark:border-slate-700"}`}
+              onClick={() => set('topN', n)}
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${Number(form.topN) === n ? 'border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40' : 'dark:border-slate-700'}`}
             >
               Top {n}
             </button>
           ))}
         </div>
         <Field
-          label="Under-price threshold (₹)"
-          help="Stocks qualify when current LTP is below this value. Default 20 reproduces the Securities < ₹20 concept."
+          label="Minimum price threshold (₹)"
+          help="NSE securities qualify when current LTP is above this value."
         >
           <input
             type="number"
@@ -134,7 +128,7 @@ export default function Settings() {
             step="0.01"
             required
             value={form.minPrice}
-            onChange={(e) => set("minPrice", e.target.value)}
+            onChange={(e) => set('minPrice', e.target.value)}
             className="input"
           />
         </Field>
@@ -145,17 +139,14 @@ export default function Settings() {
             max="30"
             required
             value={form.historyDays}
-            onChange={(e) => set("historyDays", e.target.value)}
+            onChange={(e) => set('historyDays', e.target.value)}
             className="input"
           />
         </Field>
-        <Field
-          label="Refresh interval"
-          help="Scheduler interval during NSE market hours."
-        >
+        <Field label="Refresh interval" help="Scheduler interval during NSE market hours.">
           <select
             value={form.refreshInterval}
-            onChange={(e) => set("refreshInterval", e.target.value)}
+            onChange={(e) => set('refreshInterval', e.target.value)}
             className="input"
           >
             {[1, 5, 10, 15].map((v) => (
@@ -165,10 +156,7 @@ export default function Settings() {
             ))}
           </select>
         </Field>
-        <Field
-          label="Market session"
-          help="Fixed to NSE equity cash market; instrument selection uses Angel's NSE -EQ master records."
-        >
+        <Field label="Market session" help="NSE equity series.">
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-indigo-300">
               NSE
@@ -181,10 +169,10 @@ export default function Settings() {
         <Field label="Theme">
           <select
             value={form.theme || theme}
-            onChange={(e) => set("theme", e.target.value)}
+            onChange={(e) => set('theme', e.target.value)}
             className="input"
           >
-            {["system", "light", "dark"].map((v) => (
+            {['system', 'light', 'dark'].map((v) => (
               <option key={v} value={v}>
                 {v[0].toUpperCase() + v.slice(1)}
               </option>
@@ -205,7 +193,7 @@ export default function Settings() {
           disabled={status.saving}
           className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
         >
-          <Save size={16} /> {status.saving ? "Saving…" : "Save settings"}
+          <Save size={16} /> {status.saving ? 'Saving…' : 'Save settings'}
         </button>
       </form>
     </div>

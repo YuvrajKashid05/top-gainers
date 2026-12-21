@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Download } from 'lucide-react';
 import Card from '@/components/ui/Card.jsx';
 import Button from '@/components/ui/Button.jsx';
@@ -11,9 +12,16 @@ import Pagination from './components/Pagination.jsx';
 
 export default function HistoryPage() {
   const { data, loading, error, filters, update } = useHistory();
+  const [exportError, setExportError] = useState('');
   const result = data || { rows: [], totalPages: 1, page: 1, total: 0 };
-  const exportFile = (format) =>
-    window.open(api.exportUrl(format, filters), '_blank', 'noopener,noreferrer');
+  const exportFile = async (format) => {
+    setExportError('');
+    try {
+      await api.downloadHistory(format, filters);
+    } catch (exportFailure) {
+      setExportError(exportFailure.message);
+    }
+  };
   return (
     <div className="space-y-5">
       <div>
@@ -35,6 +43,7 @@ export default function HistoryPage() {
         </div>
       </div>
       {error && <Alert>{error}</Alert>}
+      {exportError && <Alert>{exportError}</Alert>}
       {loading ? <Spinner label="Loading history…" /> : <HistoryTable rows={result.rows} />}
       <Pagination page={result.page} totalPages={result.totalPages} update={update} />
     </div>

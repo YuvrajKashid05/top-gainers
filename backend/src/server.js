@@ -1,10 +1,13 @@
 import { env } from './config/env.js';
 import { app } from './app.js';
 import { startScheduler } from './jobs/scheduler.js';
+import { initializeDatabase } from './database/init.js';
+
+await initializeDatabase();
 
 app.listen(env.PORT, env.HOST, () => {
   console.log(`NSE Top Gainers backend: http://${env.HOST}:${env.PORT}`);
-  console.log(`Database: ${env.DATABASE_PATH}`);
+  console.log('Database: Neon PostgreSQL');
   console.log(`Market: ${env.MARKET_TIMEZONE} ${env.MARKET_OPEN}-${env.MARKET_CLOSE}`);
   startScheduler();
   console.log(

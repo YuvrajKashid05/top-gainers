@@ -1,2 +1,10 @@
 import AppRouter from './router.jsx';
-export default function App() { return <AppRouter />; }
+import AuthGate from './AuthGate.jsx';
+
+export default function App() {
+  return (
+    <AuthGate>
+      <AppRouter />
+    </AuthGate>
+  );
+}

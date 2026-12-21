@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import path from 'node:path';
 
 const number = (key, fallback) => {
   const value = Number(process.env[key]);
@@ -10,7 +9,11 @@ export const env = {
   PORT: number('PORT', 5000),
   HOST: process.env.HOST || '127.0.0.1',
   FRONTEND_ORIGIN: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
-  DATABASE_PATH: process.env.DATABASE_PATH || './data/market.db',
+  NODE_ENV: process.env.NODE_ENV || 'development',
+  DATABASE_URL: process.env.DATABASE_URL || '',
+  APP_AUTH_USERNAME: process.env.APP_AUTH_USERNAME || '',
+  APP_AUTH_PASSWORD: process.env.APP_AUTH_PASSWORD || '',
+  APP_AUTH_SECRET: process.env.APP_AUTH_SECRET || '',
   ANGEL_API_KEY: process.env.ANGEL_API_KEY || '',
   ANGEL_CLIENT_CODE: process.env.ANGEL_CLIENT_CODE || '',
   ANGEL_PIN: process.env.ANGEL_PIN || '',
@@ -27,4 +30,23 @@ export const env = {
   MAX_RETRIES: Math.min(5, Math.max(0, number('MAX_RETRIES', 3))),
 };
 
-export const dbPath = path.resolve(process.cwd(), env.DATABASE_PATH);
+const authConfigCount = [env.APP_AUTH_USERNAME, env.APP_AUTH_PASSWORD, env.APP_AUTH_SECRET].filter(
+  Boolean,
+).length;
+
+if (authConfigCount !== 0 && authConfigCount !== 3) {
+  throw new Error(
+    'APP_AUTH_USERNAME, APP_AUTH_PASSWORD, and APP_AUTH_SECRET must be set together.',
+  );
+}
+if (env.APP_AUTH_SECRET && env.APP_AUTH_SECRET.length < 32) {
+  throw new Error('APP_AUTH_SECRET must be at least 32 characters long.');
+}
+if (env.APP_AUTH_PASSWORD && env.APP_AUTH_PASSWORD.length < 12) {
+  throw new Error('APP_AUTH_PASSWORD must be at least 12 characters long.');
+}
+if (env.NODE_ENV === 'production' && authConfigCount !== 3) {
+  throw new Error('App authentication must be configured in production.');
+}
+
+env.APP_AUTH_ENABLED = authConfigCount === 3;

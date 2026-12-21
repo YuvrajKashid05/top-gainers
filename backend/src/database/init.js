@@ -1,12 +1,19 @@
 import { db } from './db.js';
+import { withTransaction } from './db.js';
 import { defaultSettings, schemaSql } from './schema.sql.js';
 
-db.exec(schemaSql);
+export async function initializeDatabase() {
+  await db.query(schemaSql);
 
-const insertSetting = db.prepare(`
-  INSERT OR IGNORE INTO settings(setting_key, setting_value, updated_at)
-  VALUES (?, ?, ?)
-`);
-const now = () => new Date().toISOString();
-
-for (const [key, value] of Object.entries(defaultSettings)) insertSetting.run(key, String(value), now());
+  const now = new Date().toISOString();
+  await withTransaction(async (client) => {
+    for (const [key, value] of Object.entries(defaultSettings)) {
+      await client.query(
+        `INSERT INTO settings(setting_key, setting_value, updated_at)
+         VALUES ($1, $2, $3)
+         ON CONFLICT(setting_key) DO NOTHING`,
+        [key, String(value), now],
+      );
+    }
+  });
+}

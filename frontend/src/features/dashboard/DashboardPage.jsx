@@ -18,7 +18,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="page-title">Top {data?.topN ?? '—'} Gainers</h1>
           <p className="page-description">
-            {data?.marketStatus || 'NSE equity market data'}
+            {data?.marketStatus || 'NSE EQ market data'}
             {data?.lastUpdated && ` · Updated ${dateTime(data.lastUpdated)}`}
           </p>
         </div>

@@ -1,14 +1,14 @@
-import { Download, Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { api } from "../services/api.js";
-import { integer, money, percent, dateTime } from "../utils/format.js";
+import { Download, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { api } from '../services/api.js';
+import { integer, money, percent, dateTime } from '../utils/format.js';
 
 export default function History() {
   const [filters, setFilters] = useState({
-    date: "",
-    symbol: "",
-    rank: "",
-    topN: "",
+    date: '',
+    symbol: '',
+    rank: '',
+    topN: '',
     page: 1,
     pageSize: 50,
   });
@@ -18,11 +18,11 @@ export default function History() {
     page: 1,
     total: 0,
   });
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function load() {
     try {
-      setError("");
+      setError('');
       setData(await api.history(filters));
     } catch (e) {
       setError(e.message);
@@ -35,15 +35,15 @@ export default function History() {
     setFilters((f) => ({
       ...f,
       [key]: value,
-      ...(key !== "page" ? { page: 1 } : {}),
+      ...(key !== 'page' ? { page: 1 } : {}),
     }));
 
-  const exportFile = (format) => {
-    window.open(
-      api.exportUrl(format, filters),
-      "_blank",
-      "noopener,noreferrer",
-    );
+  const exportFile = async (format) => {
+    try {
+      await api.downloadHistory(format, filters);
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   return (
@@ -60,7 +60,7 @@ export default function History() {
           <input
             type="date"
             value={filters.date}
-            onChange={(e) => update("date", e.target.value)}
+            onChange={(e) => update('date', e.target.value)}
             className="mt-1 w-full rounded-lg border p-2 text-sm dark:border-slate-700 dark:bg-slate-950"
           />
         </label>
@@ -69,7 +69,7 @@ export default function History() {
           <input
             placeholder="e.g. SBIN"
             value={filters.symbol}
-            onChange={(e) => update("symbol", e.target.value)}
+            onChange={(e) => update('symbol', e.target.value)}
             className="mt-1 w-full rounded-lg border p-2 text-sm dark:border-slate-700 dark:bg-slate-950"
           />
         </label>
@@ -79,7 +79,7 @@ export default function History() {
             type="number"
             min="1"
             value={filters.rank}
-            onChange={(e) => update("rank", e.target.value)}
+            onChange={(e) => update('rank', e.target.value)}
             className="mt-1 w-full rounded-lg border p-2 text-sm dark:border-slate-700 dark:bg-slate-950"
           />
         </label>
@@ -89,7 +89,7 @@ export default function History() {
             type="number"
             min="5"
             value={filters.topN}
-            onChange={(e) => update("topN", e.target.value)}
+            onChange={(e) => update('topN', e.target.value)}
             className="mt-1 w-full rounded-lg border p-2 text-sm dark:border-slate-700 dark:bg-slate-950"
           />
         </label>
@@ -103,18 +103,16 @@ export default function History() {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm text-slate-500">
-          {data.total.toLocaleString("en-IN")} records
-        </div>
+        <div className="text-sm text-slate-500">{data.total.toLocaleString('en-IN')} records</div>
         <div className="flex gap-2">
           <button
-            onClick={() => exportFile("csv")}
+            onClick={() => exportFile('csv')}
             className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm dark:border-slate-700"
           >
             <Download size={15} /> CSV
           </button>
           <button
-            onClick={() => exportFile("json")}
+            onClick={() => exportFile('json')}
             className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm dark:border-slate-700"
           >
             <Download size={15} /> JSON
@@ -132,14 +130,14 @@ export default function History() {
             <thead className="bg-slate-100 text-left text-xs uppercase text-slate-500 dark:bg-slate-800">
               <tr>
                 {[
-                  "Rank",
-                  "Symbol",
-                  "LTP",
-                  "Change %",
-                  "Volume",
-                  "Traded Value",
-                  "Top N",
-                  "Captured",
+                  'Rank',
+                  'Symbol',
+                  'LTP',
+                  'Change %',
+                  'Volume',
+                  'Traded Value',
+                  'Top N',
+                  'Captured',
                 ].map((h) => (
                   <th key={h} className="px-4 py-3">
                     {h}
@@ -149,14 +147,9 @@ export default function History() {
             </thead>
             <tbody className="divide-y dark:divide-slate-800">
               {data.rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                >
+                <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                   <td className="px-4 py-3">#{row.rank}</td>
-                  <td className="px-4 py-3 font-semibold">
-                    {row.tradingSymbol}
-                  </td>
+                  <td className="px-4 py-3 font-semibold">{row.tradingSymbol}</td>
                   <td className="px-4 py-3">{money(row.ltp)}</td>
                   <td className="px-4 py-3 font-semibold text-emerald-600">
                     {percent(row.changePercent)}
@@ -164,9 +157,7 @@ export default function History() {
                   <td className="px-4 py-3">{integer(row.volume)}</td>
                   <td className="px-4 py-3">{money(row.tradedValue)}</td>
                   <td className="px-4 py-3">{row.topNAtCapture}</td>
-                  <td className="px-4 py-3 text-xs text-slate-500">
-                    {dateTime(row.capturedAt)}
-                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-500">{dateTime(row.capturedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -181,7 +172,7 @@ export default function History() {
       <div className="flex items-center justify-center gap-2">
         <button
           disabled={data.page <= 1}
-          onClick={() => update("page", data.page - 1)}
+          onClick={() => update('page', data.page - 1)}
           className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40 dark:border-slate-700"
         >
           Previous
@@ -191,7 +182,7 @@ export default function History() {
         </span>
         <button
           disabled={data.page >= data.totalPages}
-          onClick={() => update("page", data.page + 1)}
+          onClick={() => update('page', data.page + 1)}
           className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40 dark:border-slate-700"
         >
           Next

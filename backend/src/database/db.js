@@ -1,11 +1,30 @@
-import Database from 'better-sqlite3';
-import fs from 'node:fs';
-import path from 'node:path';
-import { dbPath } from '../config/env.js';
+import pg from 'pg';
+import { env } from '../config/env.js';
 
-fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+const { Pool } = pg;
 
-export const db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-db.pragma('busy_timeout = 5000');
+if (!env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is required to connect to Neon PostgreSQL.');
+}
+
+export const db = new Pool({
+  connectionString: env.DATABASE_URL,
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+});
+
+export async function withTransaction(callback) {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await callback(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}

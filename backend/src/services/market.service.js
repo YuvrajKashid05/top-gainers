@@ -15,7 +15,7 @@ import {
   getLastSuccessfulRefresh,
   saveRefreshLog,
 } from '../repositories/refresh-log.repository.js';
-import { db } from '../database/db.js';
+import { withTransaction } from '../database/db.js';
 import { isSnapshotMinute, isWithinMarketHours, nowIso } from '../utils/time.js';
 import { env } from '../config/env.js';
 
@@ -26,8 +26,9 @@ export async function refreshMarket({ manual = false } = {}) {
     return { ok: false, skipped: true, message: 'A market refresh is already running.' };
   const startedAt = nowIso();
   refreshLock = true;
-  const settings = getSettings();
+  let settings;
   try {
+    settings = await getSettings();
     if (!isWithinMarketHours(env.MARKET_OPEN, env.MARKET_CLOSE, env.MARKET_TIMEZONE))
       return {
         ok: false,
@@ -47,27 +48,33 @@ export async function refreshMarket({ manual = false } = {}) {
     const completedAt = nowIso();
     if (!rows.length)
       throw new Error(
-        'Angel One returned no qualifying positive-gain NSE EQ stocks for the configured price threshold.',
+        `Angel One returned no qualifying positive-gain NSE EQ securities priced above ₹${settings.minPrice}.`,
       );
-    const transaction = db.transaction(() => {
-      replaceLatestStocks(rows);
-      insertSnapshot(rows, {
-        topN: settings.topN,
-        minPrice: settings.minPrice,
-        capturedAt: completedAt,
-      });
-      saveRefreshLog({
-        status: 'SUCCESS',
-        stocksScanned: result.universeCount,
-        stocksQualifying: result.qualifyingCount,
-        stocksSaved: rows.length,
-        errorMessage: null,
-        startedAt,
-        completedAt,
-      });
-      cleanupHistory(settings.historyDays);
+    await withTransaction(async (client) => {
+      await replaceLatestStocks(rows, client);
+      await insertSnapshot(
+        rows,
+        {
+          topN: settings.topN,
+          minPrice: settings.minPrice,
+          capturedAt: completedAt,
+        },
+        client,
+      );
+      await saveRefreshLog(
+        {
+          status: 'SUCCESS',
+          stocksScanned: result.universeCount,
+          stocksQualifying: result.qualifyingCount,
+          stocksSaved: rows.length,
+          errorMessage: null,
+          startedAt,
+          completedAt,
+        },
+        client,
+      );
+      await cleanupHistory(settings.historyDays, client);
     });
-    transaction();
     return {
       ok: true,
       manual,
@@ -91,7 +98,7 @@ export async function refreshMarket({ manual = false } = {}) {
     }
     const completedAt = nowIso();
     const message = error instanceof Error ? error.message : 'Unknown market refresh error';
-    saveRefreshLog({
+    await saveRefreshLog({
       status: 'FAILED',
       stocksScanned: 0,
       stocksQualifying: 0,
@@ -100,17 +107,24 @@ export async function refreshMarket({ manual = false } = {}) {
       startedAt,
       completedAt,
     });
-    return { ok: false, manual, message, lastSuccessful: getLastSuccessfulRefresh() };
+    return {
+      ok: false,
+      manual,
+      message,
+      lastSuccessful: await getLastSuccessfulRefresh(),
+    };
   } finally {
     refreshLock = false;
   }
 }
 
-export function getMarketPayload() {
-  const settings = getSettings();
-  const rows = getLatestStocks();
-  const latest = getLatestRefresh();
-  const lastSuccessful = getLastSuccessfulRefresh();
+export async function getMarketPayload() {
+  const [settings, rows, latest, lastSuccessful] = await Promise.all([
+    getSettings(),
+    getLatestStocks(),
+    getLatestRefresh(),
+    getLastSuccessfulRefresh(),
+  ]);
   const marketOpen = isWithinMarketHours(env.MARKET_OPEN, env.MARKET_CLOSE, env.MARKET_TIMEZONE);
   return {
     rows,
@@ -129,11 +143,17 @@ export function getMarketPayload() {
   };
 }
 
-export function getDatabaseStatus() {
+export async function getDatabaseStatus() {
+  const [latest, lastSuccessful, stockCount, historyCount] = await Promise.all([
+    getLatestRefresh(),
+    getLastSuccessfulRefresh(),
+    getStockCount(),
+    getHistoryCount(),
+  ]);
   return {
-    latest: getLatestRefresh(),
-    lastSuccessful: getLastSuccessfulRefresh(),
-    stockCount: getStockCount(),
-    historyCount: getHistoryCount(),
+    latest,
+    lastSuccessful,
+    stockCount,
+    historyCount,
   };
 }
