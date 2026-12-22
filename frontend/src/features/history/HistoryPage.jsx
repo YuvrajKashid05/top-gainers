@@ -10,7 +10,7 @@ import HistoryTable from './components/HistoryTable.jsx';
 import Pagination from './components/Pagination.jsx';
 
 export default function HistoryPage() {
-  const { data, loading, error, filters, update } = useHistory();
+  const { data, loading, error, filters, update, apply, reset } = useHistory();
   const [exportError, setExportError] = useState('');
   const result = data || { rows: [], totalPages: 1, page: 1, total: 0 };
   const exportFile = async (format) => {
@@ -29,7 +29,7 @@ export default function HistoryPage() {
           Saved Top N snapshots retained according to the Settings page.
         </p>
       </div>
-      <HistoryFilters filters={filters} update={update} />
+      <HistoryFilters filters={filters} apply={apply} reset={reset} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm text-slate-500">{result.total.toLocaleString('en-IN')} records</div>
         <div className="flex gap-2">

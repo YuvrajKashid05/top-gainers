@@ -27,11 +27,8 @@ export async function insertSnapshot(rows, { topN, minPrice, capturedAt }, clien
 }
 
 export async function cleanupHistory(historyDays, client = db) {
-  await client.query(
-    `DELETE FROM top20_history
-     WHERE captured_at::timestamptz < NOW() - ($1::integer * INTERVAL '1 day')`,
-    [Number(historyDays)],
-  );
+  const cutoff = new Date(Date.now() - Number(historyDays) * 24 * 60 * 60 * 1000).toISOString();
+  await client.query(`DELETE FROM top20_history WHERE captured_at < $1`, [cutoff]);
 }
 
 export async function getHistory({ date, symbol, rank, topN, page = 1, pageSize = 50 }) {
@@ -83,13 +80,16 @@ export async function getHistory({ date, symbol, rank, topN, page = 1, pageSize 
 
 export async function getSymbolHistory(symbol, limit = 200) {
   const { rows } = await db.query(
-    `SELECT id::double precision AS id, rank, symbol, trading_symbol AS "tradingSymbol",
-      token, ltp, previous_close AS "previousClose", change_value AS "changeValue",
-      change_percent AS "changePercent", volume, traded_value AS "tradedValue",
-      top_n_at_capture AS "topNAtCapture", captured_at AS "capturedAt"
-     FROM top20_history
-     WHERE symbol = $1 OR trading_symbol = $1
-     ORDER BY captured_at ASC LIMIT $2`,
+    `SELECT * FROM (
+      SELECT id::double precision AS id, rank, symbol, trading_symbol AS "tradingSymbol",
+        token, ltp, previous_close AS "previousClose", change_value AS "changeValue",
+        change_percent AS "changePercent", volume, traded_value AS "tradedValue",
+        top_n_at_capture AS "topNAtCapture", captured_at AS "capturedAt"
+      FROM top20_history
+      WHERE symbol = $1 OR trading_symbol = $1
+      ORDER BY captured_at DESC LIMIT $2
+    ) recent
+    ORDER BY "capturedAt" ASC`,
     [symbol, limit],
   );
   return rows;

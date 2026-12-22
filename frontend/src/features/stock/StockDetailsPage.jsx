@@ -10,8 +10,8 @@ import CaptureList from './components/CaptureList.jsx';
 import { dateTime, integer, money, number, percent } from '@/utils/format.js';
 export default function StockDetailsPage() {
   const { symbol } = useParams();
-  const decoded = decodeURIComponent(symbol || '');
-  const loader = useCallback(() => api.symbolHistory(decoded), [decoded]);
+  const stockSymbol = symbol || '';
+  const loader = useCallback(() => api.symbolHistory(stockSymbol), [stockSymbol]);
   const { data, error, loading } = useAsync(loader);
   const rows = data?.rows || [];
   const latest = rows[rows.length - 1];

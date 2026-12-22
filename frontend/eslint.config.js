@@ -6,9 +6,12 @@ const globals = {
   window: 'readonly',
   document: 'readonly',
   localStorage: 'readonly',
+  sessionStorage: 'readonly',
   navigator: 'readonly',
   console: 'readonly',
   URLSearchParams: 'readonly',
+  AbortController: 'readonly',
+  Event: 'readonly',
   Intl: 'readonly',
   setInterval: 'readonly',
   clearInterval: 'readonly',
@@ -38,7 +41,7 @@ export default [
     },
   },
   {
-    files: ['src/context/ThemeContext.jsx'],
+    files: ['src/context/ThemeContext.jsx', 'src/app/AuthGate.jsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
 ];

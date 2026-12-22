@@ -1,53 +1,92 @@
+import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import Button from '@/components/ui/Button.jsx';
 import Card from '@/components/ui/Card.jsx';
 import Field from '@/components/ui/Field.jsx';
-export default function HistoryFilters({ filters, update }) {
+
+const EMPTY_DRAFT = { date: '', symbol: '', rank: '', topN: '' };
+
+export default function HistoryFilters({ filters, apply, reset }) {
+  const [draft, setDraft] = useState({
+    date: filters.date,
+    symbol: filters.symbol,
+    rank: filters.rank,
+    topN: filters.topN,
+  });
+
+  useEffect(() => {
+    setDraft({
+      date: filters.date,
+      symbol: filters.symbol,
+      rank: filters.rank,
+      topN: filters.topN,
+    });
+  }, [filters.date, filters.symbol, filters.rank, filters.topN]);
+
+  const set = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
+
+  const onSubmit = (event) => {
+    event.preventDefault();
+    apply(draft);
+  };
+
+  const onReset = () => {
+    setDraft(EMPTY_DRAFT);
+    reset();
+  };
+
   return (
-    <Card className="grid gap-3 p-4 md:grid-cols-5">
-      <Field label="Date" htmlFor="history-date">
-        <input
-          id="history-date"
-          type="date"
-          value={filters.date}
-          onChange={(e) => update('date', e.target.value)}
-          className="input"
-        />
-      </Field>
-      <Field label="Symbol" htmlFor="history-symbol">
-        <input
-          id="history-symbol"
-          placeholder="e.g. SBIN"
-          value={filters.symbol}
-          onChange={(e) => update('symbol', e.target.value)}
-          className="input"
-        />
-      </Field>
-      <Field label="Rank" htmlFor="history-rank">
-        <input
-          id="history-rank"
-          type="number"
-          min="1"
-          value={filters.rank}
-          onChange={(e) => update('rank', e.target.value)}
-          className="input"
-        />
-      </Field>
-      <Field label="Top N" htmlFor="history-topn">
-        <input
-          id="history-topn"
-          type="number"
-          min="5"
-          value={filters.topN}
-          onChange={(e) => update('topN', e.target.value)}
-          className="input"
-        />
-      </Field>
-      <div className="flex items-end">
-        <Button variant="primary">
-          <Search size={15} aria-hidden="true" /> Apply
-        </Button>
-      </div>
+    <Card>
+      <form onSubmit={onSubmit} className="grid gap-3 p-4 md:grid-cols-5">
+        <Field label="Date" htmlFor="history-date">
+          <input
+            id="history-date"
+            type="date"
+            value={draft.date}
+            onChange={(e) => set('date', e.target.value)}
+            className="input"
+          />
+        </Field>
+        <Field label="Symbol" htmlFor="history-symbol">
+          <input
+            id="history-symbol"
+            placeholder="e.g. SBIN"
+            value={draft.symbol}
+            onChange={(e) => set('symbol', e.target.value)}
+            className="input"
+          />
+        </Field>
+        <Field label="Rank" htmlFor="history-rank">
+          <input
+            id="history-rank"
+            type="number"
+            min="1"
+            max="100"
+            value={draft.rank}
+            onChange={(e) => set('rank', e.target.value)}
+            className="input"
+          />
+        </Field>
+        <Field label="Top N" htmlFor="history-topn">
+          <input
+            id="history-topn"
+            type="number"
+            min="5"
+            max="100"
+            value={draft.topN}
+            onChange={(e) => set('topN', e.target.value)}
+            className="input"
+          />
+        </Field>
+        <div className="flex items-end gap-2">
+          <Button type="submit" variant="primary" className="flex-1">
+            <Search size={15} aria-hidden="true" /> Apply
+          </Button>
+          <Button type="button" onClick={onReset}>
+            Clear
+          </Button>
+        </div>
+      </form>
     </Card>
   );
 }

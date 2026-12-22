@@ -1,29 +1,50 @@
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const TOKEN_KEY = 'market-auth-token';
+const DEFAULT_TIMEOUT_MS = 12_000;
+const HEALTH_TIMEOUT_MS = 8_000;
+const EXPORT_TIMEOUT_MS = 30_000;
 
 function authHeaders() {
-  const token = window.sessionStorage.getItem(TOKEN_KEY);
+  const token = sessionStorage.getItem(TOKEN_KEY);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-function handleUnauthorized(path, status) {
-  if (status === 401 && path !== '/api/auth/login') {
-    window.sessionStorage.removeItem(TOKEN_KEY);
-    window.dispatchEvent(new window.Event('market-auth-required'));
+function handleUnauthorized(path, status, auth) {
+  if (auth && status === 401 && path !== '/api/auth/login') {
+    sessionStorage.removeItem(TOKEN_KEY);
+    window.dispatchEvent(new Event('market-auth-required'));
+  }
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('Connection timed out. Please verify the backend is running and try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      ...(options.headers || {}),
-    },
-  });
+  const { auth = true, timeoutMs = DEFAULT_TIMEOUT_MS, headers = {}, ...fetchOptions } = options;
+  const finalHeaders = {
+    ...(fetchOptions.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...(auth ? authHeaders() : {}),
+    ...headers,
+  };
+  const response = await fetchWithTimeout(
+    `${API_BASE}${path}`,
+    { ...fetchOptions, headers: finalHeaders },
+    timeoutMs,
+  );
   const data = await response.json().catch(() => ({}));
-  handleUnauthorized(path, response.status);
+  handleUnauthorized(path, response.status, auth);
   if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
   return data;
 }
@@ -38,8 +59,12 @@ function queryString(params) {
 
 async function download(format, params) {
   const path = `/api/market/history/export.${format}?${queryString(params)}`;
-  const response = await fetch(`${API_BASE}${path}`, { headers: authHeaders() });
-  handleUnauthorized(path, response.status);
+  const response = await fetchWithTimeout(
+    `${API_BASE}${path}`,
+    { headers: authHeaders() },
+    EXPORT_TIMEOUT_MS,
+  );
+  handleUnauthorized(path, response.status, true);
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message || `Request failed (${response.status})`);
@@ -54,23 +79,23 @@ async function download(format, params) {
 }
 
 export const api = {
-  authStatus: () => request('/api/health'),
+  authStatus: () =>
+    request('/api/health', { auth: false, cache: 'no-store', timeoutMs: HEALTH_TIMEOUT_MS }),
   login: (username, password) =>
     request('/api/auth/login', {
+      auth: false,
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
-  top: () => request('/api/market/top'),
-  latest: () => request('/api/market/latest'),
-  refresh: () => request('/api/market/refresh', { method: 'POST' }),
-  status: () => request('/api/market/status'),
-  settings: () => request('/api/settings'),
+  top: () => request('/api/market/top', { cache: 'no-store' }),
+  settings: () => request('/api/settings', { cache: 'no-store' }),
   saveSettings: (settings) =>
     request('/api/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
-  history: (params) => request(`/api/market/history?${queryString(params)}`),
-  symbolHistory: (symbol) => request(`/api/market/history/${encodeURIComponent(symbol)}`),
+  history: (params) => request(`/api/market/history?${queryString(params)}`, { cache: 'no-store' }),
+  symbolHistory: (symbol) =>
+    request(`/api/market/history/${encodeURIComponent(symbol)}`, { cache: 'no-store' }),
   downloadHistory: download,
 };

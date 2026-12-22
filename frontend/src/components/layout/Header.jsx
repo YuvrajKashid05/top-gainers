@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '@/app/AuthGate.jsx';
 
 const nav = [
   { to: '/', label: 'Dashboard' },
@@ -6,6 +7,7 @@ const nav = [
   { to: '/settings', label: 'Settings' },
 ];
 export default function Header() {
+  const { isAuthenticated, signOut } = useAuth();
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <nav
@@ -27,11 +29,11 @@ export default function Header() {
             {label}
           </NavLink>
         ))}
-        {window.sessionStorage.getItem('market-auth-token') && (
+        {isAuthenticated && (
           <button
             type="button"
             className="ml-auto self-center text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-            onClick={() => window.dispatchEvent(new window.Event('market-sign-out'))}
+            onClick={signOut}
           >
             Sign out
           </button>

@@ -76,27 +76,26 @@ export default function SettingsForm({ settings, theme, saving, error, success, 
             className="input"
           />
         </Field>
-        <Field
-          label="Refresh interval"
-          htmlFor="refreshInterval"
-          help="Fixed at 5 minutes. Market snapshots run only from 09:15 through 15:15 IST."
-        >
-          <div
-            id="refreshInterval"
-            className="input flex items-center justify-between bg-slate-50 dark:bg-slate-950"
-          >
+        <div className="field">
+          <div className="field-label">Refresh interval</div>
+          <p className="field-help">
+            Fixed at 5 minutes. Market snapshots run only from 09:15 through 15:15 IST.
+          </p>
+          <div className="input mt-2 flex items-center justify-between bg-slate-50 dark:bg-slate-950">
             <span>Every 5 minutes</span>
             <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
               Fixed
             </span>
           </div>
-        </Field>
-        <Field label="Market session" htmlFor="market-session" help="NSE equity series.">
-          <div id="market-session" className="grid grid-cols-2 gap-2">
+        </div>
+        <div className="field">
+          <div className="field-label">Market session</div>
+          <p className="field-help">NSE equity series.</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <div className="badge-panel">NSE</div>
             <div className="badge-panel">EQ only</div>
           </div>
-        </Field>
+        </div>
         <Field label="Theme" htmlFor="theme">
           <select
             id="theme"

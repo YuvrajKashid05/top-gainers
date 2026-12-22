@@ -9,8 +9,8 @@
     "start": "node dist/server.js",
     "migrate:sqlite": "node scripts/migrate-sqlite-to-postgres.js",
     "test": "node --test",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "prettier --write . --ignore-path ../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../.prettierignore",
     "lint": "eslint .",
     "check": "npm run format:check && npm run lint"
   },
