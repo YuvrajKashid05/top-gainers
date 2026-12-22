@@ -22,24 +22,31 @@ export default function StockDetailsPage() {
 
   return (
     <div className="space-y-5">
-      <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-indigo-600">
-        <ArrowLeft size={16} aria-hidden="true" /> Back to dashboard
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+      >
+        <ArrowLeft size={14} aria-hidden="true" /> Back to dashboard
       </Link>
-      <section className="card p-5 sm:p-7">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <section className="card p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-line pb-4 md:flex-row md:items-end">
           <div>
-            <div className="text-xs uppercase tracking-wider text-slate-500">NSE Equity</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+              NSE Equity
+            </div>
             <h1 className="page-title mt-1">{latest.tradingSymbol}</h1>
-            <p className="mt-1 text-sm text-slate-500">{latest.symbol}</p>
+            <p className="mt-0.5 text-sm text-ink-muted">{latest.symbol}</p>
           </div>
           <div className="text-left md:text-right">
-            <div className="text-3xl font-bold">{money(latest.ltp)}</div>
-            <div className="font-semibold text-emerald-600">
+            <div className="num text-3xl font-semibold tracking-tight text-ink">
+              {money(latest.ltp)}
+            </div>
+            <div className="num mt-0.5 text-sm font-semibold text-gain">
               {percent(latest.changePercent)} · {number(latest.changeValue)}
             </div>
           </div>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <MetricCard label="Previous close" value={money(latest.previousClose)} />
           <MetricCard label="Volume" value={integer(latest.volume)} />
           <MetricCard label="Traded value" value={money(latest.tradedValue)} />
@@ -47,7 +54,7 @@ export default function StockDetailsPage() {
         </div>
       </section>
       <CaptureList rows={rows} />
-      <p className="text-xs text-slate-500">Latest capture: {dateTime(latest.capturedAt)}</p>
+      <p className="num text-xs text-ink-faint">Latest capture: {dateTime(latest.capturedAt)}</p>
     </div>
   );
 }

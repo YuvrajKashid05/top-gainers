@@ -15,7 +15,7 @@ function NotFound() {
       <div>
         <h1 className="text-3xl font-bold">404</h1>
         <p className="mt-2">Page not found.</p>
-        <a className="mt-4 inline-block text-indigo-600 hover:underline" href="/">
+        <a className="mt-4 inline-block text-accent hover:underline" href="/">
           Return to dashboard
         </a>
       </div>

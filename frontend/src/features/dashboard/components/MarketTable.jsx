@@ -4,28 +4,40 @@ import { integer, money, number, percent, shortTime } from '@/utils/format.js';
 const columns = [
   {
     key: 'rank',
-    label: 'Rank',
-    render: (row) => <span className="font-semibold text-slate-500">#{row.rank}</span>,
+    label: '#',
+    align: 'right',
+    headerClassName: 'w-12',
+    cellClassName: 'num text-xs text-ink-faint',
+    render: (row) => row.rank,
   },
   {
     key: 'symbol',
     label: 'Symbol',
+    align: 'left',
+    cellClassName: 'min-w-[160px]',
     render: (row) => (
-      <span className="font-semibold text-slate-900 dark:text-slate-100">
-        {row.tradingSymbol}
-        <span className="block text-[11px] font-normal text-slate-500">
-          {row.companyName || row.symbol}
-        </span>
-      </span>
+      <div className="leading-snug">
+        <div className="font-semibold text-ink">{row.tradingSymbol}</div>
+        <div className="truncate text-xs text-ink-faint">{row.companyName || row.symbol}</div>
+      </div>
     ),
   },
-  { key: 'ltp', label: 'LTP', sortable: true, render: (row) => money(row.ltp) },
+  {
+    key: 'ltp',
+    label: 'LTP',
+    align: 'right',
+    sortable: true,
+    cellClassName: 'num font-medium text-ink',
+    render: (row) => money(row.ltp),
+  },
   {
     key: 'changeValue',
-    label: 'Change',
+    label: 'Chg',
+    align: 'right',
     sortable: true,
+    cellClassName: 'num',
     render: (row) => (
-      <span className={row.changeValue >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+      <span className={row.changeValue >= 0 ? 'text-gain' : 'text-loss'}>
         {row.changeValue >= 0 ? '+' : ''}
         {number(row.changeValue)}
       </span>
@@ -33,36 +45,80 @@ const columns = [
   },
   {
     key: 'changePercent',
-    label: 'Change %',
+    label: 'Chg %',
+    align: 'right',
     sortable: true,
+    cellClassName: 'num',
     render: (row) => (
       <span
-        className={
-          row.changePercent >= 0 ? 'font-bold text-emerald-600' : 'font-bold text-rose-600'
-        }
+        className={row.changePercent >= 0 ? 'font-semibold text-gain' : 'font-semibold text-loss'}
       >
         {percent(row.changePercent)}
       </span>
     ),
   },
-  { key: 'volume', label: 'Volume', sortable: true, render: (row) => integer(row.volume) },
+  {
+    key: 'volume',
+    label: 'Volume',
+    align: 'right',
+    sortable: true,
+    cellClassName: 'num text-ink-muted',
+    render: (row) => integer(row.volume),
+  },
   {
     key: 'tradedValue',
-    label: 'Traded Value',
+    label: 'Value',
+    align: 'right',
     sortable: true,
+    cellClassName: 'num text-ink-muted',
     render: (row) => money(row.tradedValue),
   },
-  { key: 'highPrice', label: 'High', sortable: true, render: (row) => money(row.highPrice) },
-  { key: 'lowPrice', label: 'Low', sortable: true, render: (row) => money(row.lowPrice) },
-  { key: 'weekHigh52', label: '52W High', sortable: true, render: (row) => money(row.weekHigh52) },
-  { key: 'weekLow52', label: '52W Low', sortable: true, render: (row) => money(row.weekLow52) },
-  { key: 'updatedAt', label: 'Updated', render: (row) => shortTime(row.updatedAt) },
+  {
+    key: 'highPrice',
+    label: 'High',
+    align: 'right',
+    sortable: true,
+    cellClassName: 'num text-ink-muted',
+    render: (row) => money(row.highPrice),
+  },
+  {
+    key: 'lowPrice',
+    label: 'Low',
+    align: 'right',
+    sortable: true,
+    cellClassName: 'num text-ink-muted',
+    render: (row) => money(row.lowPrice),
+  },
+  {
+    key: 'weekHigh52',
+    label: '52W High',
+    align: 'right',
+    sortable: true,
+    cellClassName: 'num text-ink-muted',
+    render: (row) => money(row.weekHigh52),
+  },
+  {
+    key: 'weekLow52',
+    label: '52W Low',
+    align: 'right',
+    sortable: true,
+    cellClassName: 'num text-ink-muted',
+    render: (row) => money(row.weekLow52),
+  },
+  {
+    key: 'updatedAt',
+    label: 'Updated',
+    align: 'right',
+    cellClassName: 'num text-xs text-ink-faint',
+    render: (row) => shortTime(row.updatedAt),
+  },
 ];
+
 export default function MarketTable({ rows, sort, setSort }) {
   const sorted = [...rows].sort((a, b) => {
     if (!sort.key) return 0;
-    const av = a[sort.key],
-      bv = b[sort.key];
+    const av = a[sort.key];
+    const bv = b[sort.key];
     if (av === bv) return 0;
     if (av == null) return 1;
     if (bv == null) return -1;

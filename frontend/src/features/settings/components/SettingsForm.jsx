@@ -1,10 +1,11 @@
-import { Save, Settings2 } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button.jsx';
 import Card from '@/components/ui/Card.jsx';
 import Field from '@/components/ui/Field.jsx';
 import Alert from '@/components/ui/Alert.jsx';
 import { TOP_N_OPTIONS, THEME_OPTIONS } from '@/config/constants.js';
+
 export default function SettingsForm({ settings, theme, saving, error, success, onSave }) {
   const [form, setForm] = useState(settings);
   useEffect(() => setForm(settings), [settings]);
@@ -16,105 +17,122 @@ export default function SettingsForm({ settings, theme, saving, error, success, 
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <Card className="space-y-5 p-5 sm:p-7">
-        <div className="mb-1 inline-flex rounded-xl bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300">
-          <Settings2 size={20} />
-        </div>
-        <Field
-          label="Top Gainers Count"
-          htmlFor="topN"
-          help="Minimum 5, maximum 100. This is the number saved and displayed by the backend."
-        >
-          <input
-            id="topN"
-            type="number"
-            min="5"
-            max="100"
-            required
-            value={form.topN}
-            onChange={(event) => set('topN', event.target.value)}
-            className="input"
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          {TOP_N_OPTIONS.map((number) => (
-            <button
-              type="button"
-              key={number}
-              onClick={() => set('topN', number)}
-              className={`button ${Number(form.topN) === number ? 'button-selected' : 'button-secondary'}`}
-            >
-              Top {number}
-            </button>
-          ))}
-        </div>
-        <Field
-          label="Minimum price threshold (₹)"
-          htmlFor="minPrice"
-          help="NSE securities qualify when current LTP is above this value."
-        >
-          <input
-            id="minPrice"
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            value={form.minPrice}
-            onChange={(event) => set('minPrice', event.target.value)}
-            className="input"
-          />
-        </Field>
-        <Field label="History retention (days)" htmlFor="historyDays" help="1 to 30 days.">
-          <input
-            id="historyDays"
-            type="number"
-            min="1"
-            max="30"
-            required
-            value={form.historyDays}
-            onChange={(event) => set('historyDays', event.target.value)}
-            className="input"
-          />
-        </Field>
-        <div className="field">
-          <div className="field-label">Refresh interval</div>
-          <p className="field-help">
-            Fixed at 5 minutes. Market snapshots run only from 09:15 through 15:15 IST.
-          </p>
-          <div className="input mt-2 flex items-center justify-between bg-slate-50 dark:bg-slate-950">
-            <span>Every 5 minutes</span>
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Fixed
-            </span>
-          </div>
-        </div>
-        <div className="field">
-          <div className="field-label">Market session</div>
-          <p className="field-help">NSE equity series.</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <div className="badge-panel">NSE</div>
-            <div className="badge-panel">EQ only</div>
-          </div>
-        </div>
-        <Field label="Theme" htmlFor="theme">
-          <select
-            id="theme"
-            value={form.theme || theme}
-            onChange={(event) => set('theme', event.target.value)}
-            className="input"
+      <Card className="divide-y divide-line">
+        <div className="space-y-5 p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-ink">Snapshot filters</h2>
+          <Field
+            label="Top gainers count"
+            htmlFor="topN"
+            help="Between 5 and 100 stocks saved per snapshot."
           >
-            {THEME_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option[0].toUpperCase() + option.slice(1)}
-              </option>
+            <input
+              id="topN"
+              type="number"
+              min="5"
+              max="100"
+              required
+              value={form.topN}
+              onChange={(event) => set('topN', event.target.value)}
+              className="input num max-w-[180px]"
+            />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            {TOP_N_OPTIONS.map((number) => (
+              <button
+                type="button"
+                key={number}
+                onClick={() => set('topN', number)}
+                className={`button h-8 px-3 text-xs ${Number(form.topN) === number ? 'button-selected' : 'button-secondary'}`}
+              >
+                Top {number}
+              </button>
             ))}
-          </select>
-        </Field>
-        {error && <Alert>{error}</Alert>}
-        {success && <Alert tone="success">{success}</Alert>}
-        <Button type="submit" variant="primary" disabled={saving}>
-          <Save size={16} aria-hidden="true" /> {saving ? 'Saving…' : 'Save settings'}
-        </Button>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field
+              label="Minimum price (₹)"
+              htmlFor="minPrice"
+              help="Include stocks with LTP strictly above this value."
+            >
+              <input
+                id="minPrice"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={form.minPrice}
+                onChange={(event) => set('minPrice', event.target.value)}
+                className="input num"
+              />
+            </Field>
+            <Field
+              label="History retention (days)"
+              htmlFor="historyDays"
+              help="Between 1 and 30 days."
+            >
+              <input
+                id="historyDays"
+                type="number"
+                min="1"
+                max="30"
+                required
+                value={form.historyDays}
+                onChange={(event) => set('historyDays', event.target.value)}
+                className="input num"
+              />
+            </Field>
+          </div>
+        </div>
+
+        <div className="space-y-4 p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-ink">Market schedule</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <div className="field-label">Refresh interval</div>
+              <div className="mt-1.5 flex h-10 items-center justify-between rounded-md border border-line bg-subtle/70 px-3 text-sm text-ink">
+                <span>Every 5 minutes</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-gain">
+                  Fixed
+                </span>
+              </div>
+              <p className="field-help">Runs 09:15–15:15 IST on weekdays.</p>
+            </div>
+            <div>
+              <div className="field-label">Market segment</div>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <div className="badge-panel">NSE</div>
+                <div className="badge-panel">EQ only</div>
+              </div>
+              <p className="field-help">NSE equity series instruments.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4 p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-ink">Appearance</h2>
+          <Field label="Theme" htmlFor="theme">
+            <select
+              id="theme"
+              value={form.theme || theme}
+              onChange={(event) => set('theme', event.target.value)}
+              className="input max-w-[220px]"
+            >
+              {THEME_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option[0].toUpperCase() + option.slice(1)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <div className="space-y-4 bg-subtle/40 p-5 sm:p-6">
+          {error && <Alert>{error}</Alert>}
+          {success && <Alert tone="success">{success}</Alert>}
+          <Button type="submit" variant="primary" disabled={saving}>
+            <Save size={15} aria-hidden="true" /> {saving ? 'Saving…' : 'Save settings'}
+          </Button>
+        </div>
       </Card>
     </form>
   );

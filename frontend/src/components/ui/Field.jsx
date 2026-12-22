@@ -6,7 +6,7 @@ export default function Field({ label, htmlFor, help, children }) {
         {label}
       </label>
       {help && <p className="field-help">{help}</p>}
-      <div className="mt-2">{children}</div>
+      <div className="mt-1.5">{children}</div>
     </div>
   );
 }

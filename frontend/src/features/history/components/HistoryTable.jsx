@@ -1,21 +1,66 @@
 import DataTable from '@/components/ui/DataTable.jsx';
 import { dateTime, integer, money, percent } from '@/utils/format.js';
+
 const columns = [
-  { key: 'rank', label: 'Rank', render: (r) => `#${r.rank}` },
-  { key: 'symbol', label: 'Symbol', render: (r) => r.tradingSymbol },
-  { key: 'ltp', label: 'LTP', render: (r) => money(r.ltp) },
+  {
+    key: 'rank',
+    label: '#',
+    align: 'right',
+    headerClassName: 'w-12',
+    cellClassName: 'num text-xs text-ink-faint',
+    render: (r) => r.rank,
+  },
+  {
+    key: 'symbol',
+    label: 'Symbol',
+    align: 'left',
+    cellClassName: 'font-semibold text-ink',
+    render: (r) => r.tradingSymbol,
+  },
+  {
+    key: 'ltp',
+    label: 'LTP',
+    align: 'right',
+    cellClassName: 'num font-medium text-ink',
+    render: (r) => money(r.ltp),
+  },
   {
     key: 'changePercent',
-    label: 'Change %',
-    render: (r) => (
-      <span className="font-semibold text-emerald-600">{percent(r.changePercent)}</span>
-    ),
+    label: 'Chg %',
+    align: 'right',
+    cellClassName: 'num font-semibold text-gain',
+    render: (r) => percent(r.changePercent),
   },
-  { key: 'volume', label: 'Volume', render: (r) => integer(r.volume) },
-  { key: 'tradedValue', label: 'Traded Value', render: (r) => money(r.tradedValue) },
-  { key: 'topNAtCapture', label: 'Top N', render: (r) => r.topNAtCapture },
-  { key: 'capturedAt', label: 'Captured', render: (r) => dateTime(r.capturedAt) },
+  {
+    key: 'volume',
+    label: 'Volume',
+    align: 'right',
+    cellClassName: 'num text-ink-muted',
+    render: (r) => integer(r.volume),
+  },
+  {
+    key: 'tradedValue',
+    label: 'Value',
+    align: 'right',
+    cellClassName: 'num text-ink-muted',
+    render: (r) => money(r.tradedValue),
+  },
+  {
+    key: 'topNAtCapture',
+    label: 'Top N',
+    align: 'right',
+    cellClassName: 'num text-ink-muted',
+    render: (r) => r.topNAtCapture,
+  },
+  {
+    key: 'capturedAt',
+    label: 'Captured',
+    align: 'right',
+    cellClassName: 'num text-xs text-ink-faint',
+    render: (r) => dateTime(r.capturedAt),
+  },
 ];
+
 export default function HistoryTable({ rows }) {
   return (
     <DataTable

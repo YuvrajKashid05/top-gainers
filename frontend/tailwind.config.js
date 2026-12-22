@@ -4,21 +4,28 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
-      fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        sans: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+      },
       colors: {
-        indigo: {
-          50: '#f1f5f7',
-          100: '#e2eaee',
-          200: '#c7d6dd',
-          300: '#a5bdc8',
-          400: '#7f9eae',
-          500: '#638293',
-          600: '#4e6d7e',
-          700: '#405969',
-          800: '#374b57',
-          900: '#303f49',
-          950: '#1c2931',
+        canvas: 'rgb(var(--bg-canvas) / <alpha-value>)',
+        surface: 'rgb(var(--bg-surface) / <alpha-value>)',
+        subtle: 'rgb(var(--bg-subtle) / <alpha-value>)',
+        line: 'rgb(var(--border-line) / <alpha-value>)',
+        ink: {
+          DEFAULT: 'rgb(var(--text-primary) / <alpha-value>)',
+          muted: 'rgb(var(--text-muted) / <alpha-value>)',
+          faint: 'rgb(var(--text-faint) / <alpha-value>)',
         },
+        accent: {
+          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
+          hover: 'rgb(var(--accent-hover) / <alpha-value>)',
+          soft: 'rgb(var(--accent-soft) / <alpha-value>)',
+          border: 'rgb(var(--accent-border) / <alpha-value>)',
+        },
+        gain: 'rgb(var(--text-gain) / <alpha-value>)',
+        loss: 'rgb(var(--text-loss) / <alpha-value>)',
       },
     },
   },

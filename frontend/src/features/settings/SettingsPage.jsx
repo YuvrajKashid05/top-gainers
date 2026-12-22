@@ -19,11 +19,11 @@ export default function SettingsPage() {
     theme,
   };
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="border-b border-line pb-4">
         <h1 className="page-title">Settings</h1>
         <p className="page-description">
-          These values are persisted in PostgreSQL and used dynamically by the backend.
+          Persisted in PostgreSQL and applied on the next 5-minute snapshot.
         </p>
       </div>
       {error ? (

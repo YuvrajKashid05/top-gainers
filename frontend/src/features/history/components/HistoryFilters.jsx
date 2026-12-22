@@ -37,14 +37,17 @@ export default function HistoryFilters({ filters, apply, reset }) {
 
   return (
     <Card>
-      <form onSubmit={onSubmit} className="grid gap-3 p-4 md:grid-cols-5">
+      <form
+        onSubmit={onSubmit}
+        className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.65fr_0.65fr_auto]"
+      >
         <Field label="Date" htmlFor="history-date">
           <input
             id="history-date"
             type="date"
             value={draft.date}
             onChange={(e) => set('date', e.target.value)}
-            className="input"
+            className="input num"
           />
         </Field>
         <Field label="Symbol" htmlFor="history-symbol">
@@ -64,7 +67,7 @@ export default function HistoryFilters({ filters, apply, reset }) {
             max="100"
             value={draft.rank}
             onChange={(e) => set('rank', e.target.value)}
-            className="input"
+            className="input num"
           />
         </Field>
         <Field label="Top N" htmlFor="history-topn">
@@ -75,12 +78,12 @@ export default function HistoryFilters({ filters, apply, reset }) {
             max="100"
             value={draft.topN}
             onChange={(e) => set('topN', e.target.value)}
-            className="input"
+            className="input num"
           />
         </Field>
-        <div className="flex items-end gap-2">
-          <Button type="submit" variant="primary" className="flex-1">
-            <Search size={15} aria-hidden="true" /> Apply
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
+          <Button type="submit" variant="primary" className="flex-1 lg:flex-none">
+            <Search size={14} aria-hidden="true" /> Apply
           </Button>
           <Button type="button" onClick={onReset}>
             Clear

@@ -23,21 +23,23 @@ export default function HistoryPage() {
   };
   return (
     <div className="space-y-5">
-      <div>
+      <div className="border-b border-line pb-4">
         <h1 className="page-title">History</h1>
         <p className="page-description">
-          Saved Top N snapshots retained according to the Settings page.
+          Saved Top N snapshots retained according to your Settings configuration.
         </p>
       </div>
       <HistoryFilters filters={filters} apply={apply} reset={reset} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm text-slate-500">{result.total.toLocaleString('en-IN')} records</div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs font-medium text-ink-muted">
+          <span className="num text-ink">{result.total.toLocaleString('en-IN')}</span> records
+        </div>
         <div className="flex gap-2">
-          <Button onClick={() => exportFile('csv')}>
-            <Download size={15} aria-hidden="true" /> CSV
+          <Button onClick={() => exportFile('csv')} className="h-9 px-3 text-xs">
+            <Download size={14} aria-hidden="true" /> Export CSV
           </Button>
-          <Button onClick={() => exportFile('json')}>
-            <Download size={15} aria-hidden="true" /> JSON
+          <Button onClick={() => exportFile('json')} className="h-9 px-3 text-xs">
+            <Download size={14} aria-hidden="true" /> Export JSON
           </Button>
         </div>
       </div>
