@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
-import Card from '@/components/ui/Card.jsx';
 import Button from '@/components/ui/Button.jsx';
 import Alert from '@/components/ui/Alert.jsx';
 import Spinner from '@/components/ui/Spinner.jsx';

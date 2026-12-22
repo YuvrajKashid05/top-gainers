@@ -4,4 +4,10 @@ import App from '@/app/App.jsx';
 import Providers from '@/app/providers.jsx';
 import '@/styles.css';
 
-ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><Providers><App /></Providers></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <Providers>
+      <App />
+    </Providers>
+  </React.StrictMode>,
+);
