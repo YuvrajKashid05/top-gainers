@@ -1,5 +1,3 @@
-import { ExternalLink } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import DataTable from '@/components/ui/DataTable.jsx';
 import { integer, money, number, percent, shortTime } from '@/utils/format.js';
 
@@ -13,16 +11,12 @@ const columns = [
     key: 'symbol',
     label: 'Symbol',
     render: (row) => (
-      <button
-        type="button"
-        className="text-left font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
-        onClick={() => window.location.assign(`/stock/${encodeURIComponent(row.tradingSymbol)}`)}
-      >
+      <span className="font-semibold text-slate-900 dark:text-slate-100">
         {row.tradingSymbol}
         <span className="block text-[11px] font-normal text-slate-500">
           {row.companyName || row.symbol}
         </span>
-      </button>
+      </span>
     ),
   },
   { key: 'ltp', label: 'LTP', sortable: true, render: (row) => money(row.ltp) },
@@ -65,7 +59,6 @@ const columns = [
   { key: 'updatedAt', label: 'Updated', render: (row) => shortTime(row.updatedAt) },
 ];
 export default function MarketTable({ rows, sort, setSort }) {
-  const navigate = useNavigate();
   const sorted = [...rows].sort((a, b) => {
     if (!sort.key) return 0;
     const av = a[sort.key],
@@ -81,29 +74,9 @@ export default function MarketTable({ rows, sort, setSort }) {
         ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
         : { key, direction: 'desc' },
     );
-  const columnsWithNavigation = columns.map((column) =>
-    column.key === 'symbol'
-      ? {
-          ...column,
-          render: (row) => (
-            <button
-              type="button"
-              className="text-left font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
-              onClick={() => navigate(`/stock/${encodeURIComponent(row.tradingSymbol)}`)}
-            >
-              {row.tradingSymbol}
-              <span className="block text-[11px] font-normal text-slate-500">
-                {row.companyName || row.symbol}
-              </span>
-              <ExternalLink size={12} className="ml-1 inline" aria-hidden="true" />
-            </button>
-          ),
-        }
-      : column,
-  );
   return (
     <DataTable
-      columns={columnsWithNavigation}
+      columns={columns}
       rows={sorted}
       sort={sort}
       onSort={onSort}
