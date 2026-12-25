@@ -1,4 +1,6 @@
+import { ExternalLink } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable.jsx';
+import { getAngelOneStockUrl } from '@/utils/angelOne.js';
 import { integer, money, number, percent, shortTime } from '@/utils/format.js';
 
 const columns = [
@@ -15,12 +17,33 @@ const columns = [
     label: 'Symbol',
     align: 'left',
     cellClassName: 'min-w-[160px]',
-    render: (row) => (
-      <div className="leading-snug">
-        <div className="font-semibold text-ink">{row.tradingSymbol}</div>
-        <div className="truncate text-xs text-ink-faint">{row.companyName || row.symbol}</div>
-      </div>
-    ),
+    render: (row) => {
+      const angelUrl = getAngelOneStockUrl(row);
+      return (
+        <div className="leading-snug">
+          {angelUrl ? (
+            <a
+              href={angelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1 font-semibold text-ink transition-colors hover:text-accent hover:underline"
+              title={`Open ${row.tradingSymbol} (NSE EQ) in Angel One`}
+              aria-label={`Open ${row.tradingSymbol} (NSE EQ) in Angel One`}
+            >
+              <span>{row.tradingSymbol}</span>
+              <ExternalLink
+                size={12}
+                className="shrink-0 opacity-0 transition-opacity group-hover:opacity-75 group-focus-visible:opacity-75"
+                aria-hidden="true"
+              />
+            </a>
+          ) : (
+            <div className="font-semibold text-ink">{row.tradingSymbol}</div>
+          )}
+          <div className="truncate text-xs text-ink-faint">{row.companyName || row.symbol}</div>
+        </div>
+      );
+    },
   },
   {
     key: 'ltp',
