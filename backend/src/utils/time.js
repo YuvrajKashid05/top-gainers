@@ -42,6 +42,17 @@ export function nowIso() {
   return new Date().toISOString();
 }
 
+export function formatIndianDateTime(value, timeZone = 'Asia/Kolkata') {
+  if (!value) return '';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone,
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  }).format(date);
+}
+
 export function marketNowParts(timeZone = 'Asia/Kolkata', date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone,

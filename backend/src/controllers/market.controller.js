@@ -7,6 +7,8 @@ import { getLatestStocks } from '../repositories/stock.repository.js';
 import { getDatabaseStatus, getMarketPayload, refreshMarket } from '../services/market.service.js';
 import { getSettings } from '../services/settings.service.js';
 import { getSchedulerStatus } from '../jobs/scheduler.js';
+import { env } from '../config/env.js';
+import { formatIndianDateTime } from '../utils/time.js';
 
 function csvEscape(value) {
   const string = value == null ? '' : String(value);
@@ -71,7 +73,7 @@ export async function historyCsvController(req, res) {
       row.tradedValue,
       row.topNAtCapture,
       row.minPriceAtCapture,
-      row.capturedAt,
+      formatIndianDateTime(row.capturedAt, env.MARKET_TIMEZONE),
     ]),
   ]
     .map((row) => row.map(csvEscape).join(','))

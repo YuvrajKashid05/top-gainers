@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isNseEquity, normalizeQuote } from '../src/services/angel.service.js';
 import {
+  formatIndianDateTime,
   isMarketHoliday,
   isSnapshotMinute,
   isTradingDay,
@@ -88,4 +89,13 @@ test('skips weekends and official NSE holidays for market hours and snapshots', 
     if (previous === undefined) delete process.env.MARKET_HOLIDAYS;
     else process.env.MARKET_HOLIDAYS = previous;
   }
+});
+
+test('formats timestamps in Indian date and time format (IST)', () => {
+  assert.equal(formatIndianDateTime('2026-12-24T04:45:00.000Z'), '24 Dec 2026, 10:15:00 am');
+  assert.equal(formatIndianDateTime('2026-12-23T18:30:00.000Z'), '24 Dec 2026, 12:00:00 am');
+  assert.equal(formatIndianDateTime('2026-12-24T09:45:00.000Z'), '24 Dec 2026, 3:15:00 pm');
+  assert.equal(formatIndianDateTime(null), '');
+  assert.equal(formatIndianDateTime(''), '');
+  assert.equal(formatIndianDateTime('not-a-date'), 'not-a-date');
 });
