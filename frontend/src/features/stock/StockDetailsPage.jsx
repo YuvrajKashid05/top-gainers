@@ -41,8 +41,13 @@ export default function StockDetailsPage() {
             <div className="num text-3xl font-semibold tracking-tight text-ink">
               {money(latest.ltp)}
             </div>
-            <div className="num mt-0.5 text-sm font-semibold text-gain">
-              {percent(latest.changePercent)} · {number(latest.changeValue)}
+            <div
+              className={`num mt-0.5 text-sm font-semibold ${
+                latest.changePercent >= 0 ? 'text-gain' : 'text-loss'
+              }`}
+            >
+              {percent(latest.changePercent)} · {latest.changeValue >= 0 ? '+' : ''}
+              {number(latest.changeValue)}
             </div>
           </div>
         </div>

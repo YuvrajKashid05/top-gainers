@@ -9,6 +9,7 @@ import {
   historyCsvController,
   historyJsonController,
   latestController,
+  losersController,
   manualRefreshController,
   statusController,
   symbolHistoryController,
@@ -17,7 +18,11 @@ import {
 import { validate } from '../middleware/validate.js';
 import { env } from '../config/env.js';
 import { authenticateCredentials, createAuthToken, requireAuth } from '../middleware/auth.js';
-import { historyQuerySchema, symbolParamsSchema } from '../validators/market.validators.js';
+import {
+  historyQuerySchema,
+  marketQuerySchema,
+  symbolParamsSchema,
+} from '../validators/market.validators.js';
 import { settingsSchema } from '../validators/settings.validators.js';
 import { z } from 'zod';
 
@@ -70,8 +75,9 @@ router.post(
   },
 );
 router.use(requireAuth);
-router.get('/market/top', topController);
-router.get('/market/latest', latestController);
+router.get('/market/top', validate({ query: marketQuerySchema }), topController);
+router.get('/market/losers', losersController);
+router.get('/market/latest', validate({ query: marketQuerySchema }), latestController);
 router.get('/market/history', validate({ query: historyQuerySchema }), historyController);
 router.get(
   '/market/history/export.csv',

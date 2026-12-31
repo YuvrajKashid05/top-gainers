@@ -1,15 +1,16 @@
 import { db } from '../database/db.js';
 
 const stockColumns = `
-  rank, exchange, symbol, trading_symbol, company_name, token, ltp, previous_close,
+  rank, category, exchange, symbol, trading_symbol, company_name, token, ltp, previous_close,
   change_value, change_percent, open_price, high_price, low_price, volume, traded_value,
   total_buy_qty, total_sell_qty, week_high_52, week_low_52, exchange_feed_time, updated_at
 `;
-const stockValues = Array.from({ length: 21 }, (_, index) => `$${index + 1}`).join(', ');
+const stockValues = Array.from({ length: 22 }, (_, index) => `$${index + 1}`).join(', ');
 
 function mapStock(row) {
   return {
     rank: row.rank,
+    category: row.category || 'gainers',
     exchange: row.exchange,
     symbol: row.symbol,
     tradingSymbol: row.trading_symbol,
@@ -37,7 +38,8 @@ export async function replaceLatestStocks(rows, client = db) {
   await client.query('DELETE FROM stocks');
   for (const [index, row] of rows.entries()) {
     await client.query(`INSERT INTO stocks (${stockColumns}) VALUES (${stockValues})`, [
-      index + 1,
+      row.rank ?? index + 1,
+      row.category || 'gainers',
       row.exchange,
       row.symbol,
       row.tradingSymbol,
@@ -62,8 +64,15 @@ export async function replaceLatestStocks(rows, client = db) {
   }
 }
 
-export async function getLatestStocks() {
-  const { rows } = await db.query('SELECT * FROM stocks ORDER BY rank ASC');
+export async function getLatestStocks(category) {
+  if (category) {
+    const { rows } = await db.query(
+      'SELECT * FROM stocks WHERE category = $1 ORDER BY rank ASC',
+      [category],
+    );
+    return rows.map(mapStock);
+  }
+  const { rows } = await db.query('SELECT * FROM stocks ORDER BY category ASC, rank ASC');
   return rows.map(mapStock);
 }
 

@@ -15,11 +15,16 @@ function csvEscape(value) {
   return `"${string.replaceAll('"', '""')}"`;
 }
 
-export async function topController(_req, res) {
-  return res.json({ success: true, ...(await getMarketPayload()) });
+export async function topController(req, res) {
+  const category = req.validated?.query?.category || 'gainers';
+  return res.json({ success: true, ...(await getMarketPayload(category)) });
 }
-export async function latestController(_req, res) {
-  const [settings, rows] = await Promise.all([getSettings(), getLatestStocks()]);
+export async function losersController(_req, res) {
+  return res.json({ success: true, ...(await getMarketPayload('losers')) });
+}
+export async function latestController(req, res) {
+  const category = req.validated?.query?.category;
+  const [settings, rows] = await Promise.all([getSettings(), getLatestStocks(category)]);
   return res.json({ success: true, settings, rows });
 }
 export async function manualRefreshController(_req, res) {
@@ -45,6 +50,7 @@ export async function historyCsvController(req, res) {
   const rows = await getHistoryExport(req.validated.query);
   const headers = [
     'Rank',
+    'Category',
     'Symbol',
     'Trading Symbol',
     'Token',
@@ -62,6 +68,7 @@ export async function historyCsvController(req, res) {
     headers,
     ...rows.map((row) => [
       row.rank,
+      row.category || 'gainers',
       row.symbol,
       row.tradingSymbol,
       row.token,
@@ -78,13 +85,25 @@ export async function historyCsvController(req, res) {
   ]
     .map((row) => row.map(csvEscape).join(','))
     .join('\n');
+  const filePrefix =
+    req.validated.query.category === 'losers'
+      ? 'nse-top-losers-history'
+      : req.validated.query.category === 'gainers'
+        ? 'nse-top-gainers-history'
+        : 'nse-top-movers-history';
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="nse-top-gainers-history.csv"');
+  res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}.csv"`);
   return res.send(csv);
 }
 export async function historyJsonController(req, res) {
   const rows = await getHistoryExport(req.validated.query);
+  const filePrefix =
+    req.validated.query.category === 'losers'
+      ? 'nse-top-losers-history'
+      : req.validated.query.category === 'gainers'
+        ? 'nse-top-gainers-history'
+        : 'nse-top-movers-history';
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="nse-top-gainers-history.json"');
+  res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}.json"`);
   return res.json({ exportedAt: new Date().toISOString(), rows });
 }

@@ -28,8 +28,12 @@ const columns = [
     key: 'changePercent',
     label: 'Chg %',
     align: 'right',
-    cellClassName: 'num font-semibold text-gain',
-    render: (r) => percent(r.changePercent),
+    cellClassName: 'num',
+    render: (r) => (
+      <span className={r.changePercent >= 0 ? 'font-semibold text-gain' : 'font-semibold text-loss'}>
+        {percent(r.changePercent)}
+      </span>
+    ),
   },
   {
     key: 'volume',
@@ -61,13 +65,13 @@ const columns = [
   },
 ];
 
-export default function HistoryTable({ rows }) {
+export default function HistoryTable({ rows, emptyMessage = 'No history matches these filters.' }) {
   return (
     <DataTable
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
-      emptyMessage="No history matches these filters."
+      emptyMessage={emptyMessage}
     />
   );
 }

@@ -254,7 +254,7 @@ async function quoteBatch(tokens) {
   return response.data?.data?.fetched || [];
 }
 
-export function normalizeQuote(quote, instrumentMap, minPrice) {
+export function normalizeQuote(quote, instrumentMap, minPrice, category = 'gainers') {
   const token = String(quote.symbolToken || quote.symboltoken || '');
   const instrument = instrumentMap.get(token);
   if (!instrument) return null;
@@ -267,7 +267,9 @@ export function normalizeQuote(quote, instrumentMap, minPrice) {
   const changePercent =
     numberOrNull(quote.percentChange ?? quote.pChange) ??
     ((ltp - previousClose) / previousClose) * 100;
-  if (!Number.isFinite(changePercent) || changePercent <= 0) return null;
+  if (!Number.isFinite(changePercent)) return null;
+  if (category === 'gainers' && changePercent <= 0) return null;
+  if (category === 'losers' && changePercent >= 0) return null;
 
   const volume = numberOrNull(
     quote.tradeVolume ?? quote.tradedVolume ?? quote.totalTradedVolume ?? quote.volume,
@@ -302,7 +304,29 @@ export function normalizeQuote(quote, instrumentMap, minPrice) {
   };
 }
 
-export async function collectTopGainers({ minPrice }) {
+export function splitAndSortMovers(candidates) {
+  const gainers = [];
+  const losers = [];
+
+  for (const row of candidates) {
+    if (row.changePercent > 0) gainers.push(row);
+    else if (row.changePercent < 0) losers.push(row);
+  }
+
+  gainers.sort((a, b) => {
+    if (b.changePercent !== a.changePercent) return b.changePercent - a.changePercent;
+    return String(a.tradingSymbol).localeCompare(String(b.tradingSymbol));
+  });
+
+  losers.sort((a, b) => {
+    if (a.changePercent !== b.changePercent) return a.changePercent - b.changePercent;
+    return String(a.tradingSymbol).localeCompare(String(b.tradingSymbol));
+  });
+
+  return { gainers, losers };
+}
+
+export async function collectMarketMovers({ minPrice }) {
   const universe = await loadNseEquityInstruments();
   const instrumentMap = new Map(universe.map((item) => [item.token, item]));
   const candidates = [];
@@ -314,23 +338,31 @@ export async function collectTopGainers({ minPrice }) {
     batches += 1;
     const quotes = await withRetry(() => quoteBatch(tokens));
     for (const quote of quotes) {
-      const row = normalizeQuote(quote, instrumentMap, minPrice);
+      const row = normalizeQuote(quote, instrumentMap, minPrice, 'all');
       if (row) candidates.push(row);
     }
     // Stay below burst limits even when the configured batch size is changed.
     if (i + env.QUOTE_BATCH_SIZE < universe.length) await sleep(120);
   }
 
-  candidates.sort((a, b) => {
-    if (b.changePercent !== a.changePercent) return b.changePercent - a.changePercent;
-    return String(a.tradingSymbol).localeCompare(String(b.tradingSymbol));
-  });
+  const { gainers, losers } = splitAndSortMovers(candidates);
 
   return {
     universeCount: universe.length,
-    qualifyingCount: candidates.length,
+    qualifyingCount: gainers.length + losers.length,
     batches,
-    candidates,
+    gainers,
+    losers,
+  };
+}
+
+export async function collectTopGainers({ minPrice }) {
+  const result = await collectMarketMovers({ minPrice });
+  return {
+    universeCount: result.universeCount,
+    qualifyingCount: result.gainers.length,
+    batches: result.batches,
+    candidates: result.gainers,
   };
 }
 

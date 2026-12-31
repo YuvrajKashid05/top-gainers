@@ -13,7 +13,13 @@ export default function CaptureList({ rows }) {
             <div key={row.id} className="metric-card">
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="num font-medium text-ink">Rank #{row.rank}</span>
-                <span className="num font-semibold text-gain">{percent(row.changePercent)}</span>
+                <span
+                  className={`num font-semibold ${
+                    row.changePercent >= 0 ? 'text-gain' : 'text-loss'
+                  }`}
+                >
+                  {percent(row.changePercent)}
+                </span>
               </div>
               <div className="num mt-1 flex items-center justify-between gap-2 text-xs text-ink-faint">
                 <span>{dateTime(row.capturedAt)}</span>

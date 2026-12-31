@@ -137,7 +137,12 @@ const columns = [
   },
 ];
 
-export default function MarketTable({ rows, sort, setSort }) {
+export default function MarketTable({
+  rows,
+  sort,
+  setSort,
+  emptyMessage = 'No market rows available.',
+}) {
   const sorted = [...rows].sort((a, b) => {
     if (!sort.key) return 0;
     const av = a[sort.key];
@@ -160,7 +165,7 @@ export default function MarketTable({ rows, sort, setSort }) {
       sort={sort}
       onSort={onSort}
       getRowKey={(row) => row.token || row.tradingSymbol}
-      emptyMessage="No market rows available."
+      emptyMessage={emptyMessage}
     />
   );
 }

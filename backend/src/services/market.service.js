@@ -1,4 +1,4 @@
-import { collectTopGainers, getAngelSessionStatus } from './angel.service.js';
+import { collectMarketMovers, getAngelSessionStatus } from './angel.service.js';
 import { getSettings } from './settings.service.js';
 import {
   getLatestStocks,
@@ -43,30 +43,55 @@ export async function refreshMarket({ manual = false } = {}) {
         message: 'Market snapshot skipped: snapshots are captured only every 5 minutes.',
         marketOpen: true,
       };
-    const result = await collectTopGainers({ minPrice: settings.minPrice });
-    const rows = result.candidates.slice(0, settings.topN);
+    const result = await collectMarketMovers({ minPrice: settings.minPrice });
+    const gainerRows = result.gainers.slice(0, settings.topN).map((row, index) => ({
+      ...row,
+      rank: index + 1,
+      category: 'gainers',
+    }));
+    const loserRows = result.losers.slice(0, settings.topN).map((row, index) => ({
+      ...row,
+      rank: index + 1,
+      category: 'losers',
+    }));
+    const allRows = [...gainerRows, ...loserRows];
     const completedAt = nowIso();
-    if (!rows.length)
+    if (!allRows.length)
       throw new Error(
-        `Angel One returned no qualifying positive-gain NSE EQ securities priced above ₹${settings.minPrice}.`,
+        `Angel One returned no qualifying NSE EQ gainers or losers priced above ₹${settings.minPrice}.`,
       );
     await withTransaction(async (client) => {
-      await replaceLatestStocks(rows, client);
-      await insertSnapshot(
-        rows,
-        {
-          topN: settings.topN,
-          minPrice: settings.minPrice,
-          capturedAt: completedAt,
-        },
-        client,
-      );
+      await replaceLatestStocks(allRows, client);
+      if (gainerRows.length) {
+        await insertSnapshot(
+          gainerRows,
+          {
+            topN: settings.topN,
+            minPrice: settings.minPrice,
+            capturedAt: completedAt,
+            category: 'gainers',
+          },
+          client,
+        );
+      }
+      if (loserRows.length) {
+        await insertSnapshot(
+          loserRows,
+          {
+            topN: settings.topN,
+            minPrice: settings.minPrice,
+            capturedAt: completedAt,
+            category: 'losers',
+          },
+          client,
+        );
+      }
       await saveRefreshLog(
         {
           status: 'SUCCESS',
           stocksScanned: result.universeCount,
           stocksQualifying: result.qualifyingCount,
-          stocksSaved: rows.length,
+          stocksSaved: allRows.length,
           errorMessage: null,
           startedAt,
           completedAt,
@@ -82,7 +107,11 @@ export async function refreshMarket({ manual = false } = {}) {
       minPrice: settings.minPrice,
       stocksScanned: result.universeCount,
       qualifyingStocks: result.qualifyingCount,
-      stocksSaved: rows.length,
+      qualifyingGainers: result.gainers.length,
+      qualifyingLosers: result.losers.length,
+      stocksSaved: allRows.length,
+      gainersSaved: gainerRows.length,
+      losersSaved: loserRows.length,
       completedAt,
       marketOpen: true,
       source: 'Angel One SmartAPI',
@@ -118,21 +147,27 @@ export async function refreshMarket({ manual = false } = {}) {
   }
 }
 
-export async function getMarketPayload() {
-  const [settings, rows, latest, lastSuccessful] = await Promise.all([
+export async function getMarketPayload(category = 'gainers') {
+  const [settings, allRows, latest, lastSuccessful] = await Promise.all([
     getSettings(),
     getLatestStocks(),
     getLatestRefresh(),
     getLastSuccessfulRefresh(),
   ]);
+  const gainers = allRows.filter((row) => row.category === 'gainers');
+  const losers = allRows.filter((row) => row.category === 'losers');
+  const rows = category === 'losers' ? losers : gainers;
   const marketOpen = isWithinMarketHours(env.MARKET_OPEN, env.MARKET_CLOSE, env.MARKET_TIMEZONE);
   return {
     rows,
+    category,
+    gainers,
+    losers,
     topN: settings.topN,
     minPrice: settings.minPrice,
     lastUpdated: lastSuccessful?.completedAt || null,
     totalStocksScanned: lastSuccessful?.stocksScanned || 0,
-    totalQualifyingStocks: lastSuccessful?.stocksQualifying || rows.length,
+    totalQualifyingStocks: lastSuccessful?.stocksQualifying || allRows.length,
     dataSource: 'Angel One SmartAPI',
     marketStatus: marketOpen ? 'OPEN' : 'CLOSED',
     marketOpen,

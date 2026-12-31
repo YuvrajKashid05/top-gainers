@@ -73,7 +73,13 @@ async function download(format, params) {
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = format === 'csv' ? 'nse-top-gainers-history.csv' : 'nse-top-gainers-history.json';
+  const categoryLabel =
+    params.category === 'losers'
+      ? 'losers'
+      : params.category === 'gainers'
+        ? 'gainers'
+        : 'movers';
+  link.download = `nse-top-${categoryLabel}-history.${format}`;
   link.click();
   setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
@@ -87,7 +93,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
-  top: () => request('/api/market/top', { cache: 'no-store' }),
+  top: (category) =>
+    request(
+      category ? `/api/market/top?category=${encodeURIComponent(category)}` : '/api/market/top',
+      { cache: 'no-store' },
+    ),
+  losers: () => request('/api/market/losers', { cache: 'no-store' }),
   settings: () => request('/api/settings', { cache: 'no-store' }),
   saveSettings: (settings) =>
     request('/api/settings', {

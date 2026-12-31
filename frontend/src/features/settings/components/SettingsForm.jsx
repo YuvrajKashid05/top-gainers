@@ -21,9 +21,9 @@ export default function SettingsForm({ settings, theme, saving, error, success, 
         <div className="space-y-5 p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-ink">Snapshot filters</h2>
           <Field
-            label="Top gainers count"
+            label="Top gainers / losers count"
             htmlFor="topN"
-            help="Between 5 and 100 stocks saved per snapshot."
+            help="Between 5 and 100 stocks saved per category per snapshot."
           >
             <input
               id="topN"
