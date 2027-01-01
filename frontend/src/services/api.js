@@ -17,17 +17,36 @@ function handleUnauthorized(path, status, auth) {
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
+  const { signal: externalSignal, ...restOptions } = options;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const onExternalAbort = () => controller.abort(externalSignal.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    return await fetch(url, { ...restOptions, signal: controller.signal });
   } catch (error) {
     if (error?.name === 'AbortError') {
-      throw new Error('Connection timed out. Please verify the backend is running and try again.');
+      if (timedOut) {
+        throw new Error('Connection timed out. Please verify the backend is running and try again.');
+      }
+      throw error;
     }
     throw error;
   } finally {
     clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }
 
@@ -101,28 +120,33 @@ async function download(format, params = {}) {
 }
 
 export const api = {
-  authStatus: () =>
-    request('/api/health', { auth: false, cache: 'no-store', timeoutMs: HEALTH_TIMEOUT_MS }),
+  authStatus: (options) =>
+    request('/api/health', {
+      auth: false,
+      cache: 'no-store',
+      timeoutMs: HEALTH_TIMEOUT_MS,
+      ...options,
+    }),
   login: (username, password) =>
     request('/api/auth/login', {
       auth: false,
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
-  top: (category) =>
+  top: (category, options) =>
     request(
       category ? `/api/market/top?category=${encodeURIComponent(category)}` : '/api/market/top',
-      { cache: 'no-store' },
+      options,
     ),
-  losers: () => request('/api/market/losers', { cache: 'no-store' }),
-  settings: () => request('/api/settings', { cache: 'no-store' }),
+  losers: (options) => request('/api/market/losers', options),
+  settings: (options) => request('/api/settings', options),
   saveSettings: (settings) =>
     request('/api/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
-  history: (params) => request(`/api/market/history?${queryString(params)}`, { cache: 'no-store' }),
-  symbolHistory: (symbol) =>
-    request(`/api/market/history/${encodeURIComponent(symbol)}`, { cache: 'no-store' }),
+  history: (params, options) => request(`/api/market/history?${queryString(params)}`, options),
+  symbolHistory: (symbol, options) =>
+    request(`/api/market/history/${encodeURIComponent(symbol)}`, options),
   downloadHistory: download,
 };

@@ -1,5 +1,4 @@
 import cron from 'node-cron';
-import { getSettings } from '../services/settings.service.js';
 import { refreshMarket } from '../services/market.service.js';
 import { isWithinMarketHours } from '../utils/time.js';
 import { env } from '../config/env.js';
@@ -27,9 +26,7 @@ export function scheduleWithCurrentSettings() {
       try {
         const result = await refreshMarket({ manual: false });
         if (!result.skipped)
-          console.log(
-            `[scheduler] ${result.ok ? 'success' : 'failure'} topN=${(await getSettings()).topN}`,
-          );
+          console.log(`[scheduler] ${result.ok ? 'success' : 'failure'} topN=${result.topN ?? 'n/a'}`);
       } catch (error) {
         console.error(
           '[scheduler] refresh error:',

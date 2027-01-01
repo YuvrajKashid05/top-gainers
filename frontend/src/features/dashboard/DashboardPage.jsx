@@ -24,7 +24,7 @@ export default function DashboardPage() {
     setSort({ key: 'changePercent', direction: next === 'losers' ? 'asc' : 'desc' });
   };
 
-  const gainers = useMemo(() => data?.gainers || data?.rows || [], [data]);
+  const gainers = useMemo(() => data?.gainers || [], [data]);
   const losers = useMemo(() => data?.losers || [], [data]);
   const baseRows = category === 'losers' ? losers : gainers;
   const counts = { gainers: gainers.length, losers: losers.length };
@@ -182,7 +182,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear filter"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-faint hover:bg-subtle hover:text-ink"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-faint hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <X size={14} aria-hidden="true" />
                   </button>

@@ -1,3 +1,4 @@
+import { memo, useCallback, useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable.jsx';
 import { getAngelOneStockUrl } from '@/utils/angelOne.js';
@@ -147,27 +148,34 @@ const columns = [
   },
 ];
 
-export default function MarketTable({
+function MarketTable({
   rows,
   sort,
   setSort,
   emptyMessage = 'No market rows available.',
 }) {
-  const sorted = [...rows].sort((a, b) => {
-    if (!sort.key) return 0;
-    const av = a[sort.key];
-    const bv = b[sort.key];
-    if (av === bv) return 0;
-    if (av == null) return 1;
-    if (bv == null) return -1;
-    return (av > bv ? 1 : -1) * (sort.direction === 'asc' ? 1 : -1);
-  });
-  const onSort = (key) =>
-    setSort((current) =>
-      current.key === key
-        ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-        : { key, direction: 'desc' },
-    );
+  const sorted = useMemo(
+    () =>
+      [...rows].sort((a, b) => {
+        if (!sort.key) return 0;
+        const av = a[sort.key];
+        const bv = b[sort.key];
+        if (av === bv) return 0;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        return (av > bv ? 1 : -1) * (sort.direction === 'asc' ? 1 : -1);
+      }),
+    [rows, sort.key, sort.direction],
+  );
+  const onSort = useCallback(
+    (key) =>
+      setSort((current) =>
+        current.key === key
+          ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+          : { key, direction: 'desc' },
+      ),
+    [setSort],
+  );
   return (
     <DataTable
       columns={columns}
@@ -180,3 +188,5 @@ export default function MarketTable({
     />
   );
 }
+
+export default memo(MarketTable);

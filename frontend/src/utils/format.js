@@ -1,5 +1,14 @@
 export const numberFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 export const integerFormatter = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const dateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+});
+const shortTimeFormatter = new Intl.DateTimeFormat('en-IN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
 export function money(value) {
   if (value == null || Number.isNaN(Number(value))) return '—';
   return `₹${numberFormatter.format(Number(value))}`;
@@ -18,9 +27,7 @@ export function percent(value) {
 }
 export function dateTime(value) {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'medium' }).format(
-    new Date(value),
-  );
+  return dateTimeFormatter.format(new Date(value));
 }
 export function compactVolume(value) {
   if (value == null || Number.isNaN(Number(value))) return '—';
@@ -39,9 +46,5 @@ export function compactMoney(value) {
 }
 export function shortTime(value) {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).format(new Date(value));
+  return shortTimeFormatter.format(new Date(value));
 }

@@ -14,6 +14,7 @@ let session = { jwtToken: '', feedToken: '', loggedInDate: '' };
 let networkIdentity = null;
 let instruments = [];
 let instrumentsLoadedAt = 0;
+let instrumentsPromise = null;
 let loginPromise = null;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -174,33 +175,41 @@ export async function loadNseEquityInstruments(force = false) {
     return instruments;
   }
 
-  const response = await withRetry(() =>
-    axios.get(INSTRUMENT_URL, {
-      timeout: 60000,
-      responseType: 'json',
-    }),
-  );
+  if (!instrumentsPromise) {
+    instrumentsPromise = (async () => {
+      const response = await withRetry(() =>
+        axios.get(INSTRUMENT_URL, {
+          timeout: 60000,
+          responseType: 'json',
+        }),
+      );
 
-  if (!Array.isArray(response.data))
-    throw new Error('Angel One instrument master returned an unexpected response');
+      if (!Array.isArray(response.data))
+        throw new Error('Angel One instrument master returned an unexpected response');
 
-  instruments = response.data.filter(isNseEquity).map((item) => ({
-    token: String(item.token),
-    symbol: String(item.name || item.symbol || '').trim(),
-    tradingSymbol: String(item.symbol || '').trim(),
-    companyName: String(item.name || '').trim() || null,
-    exchange: 'NSE',
-    instrumentType: String(
-      item.instrumenttype ||
-        String(item.symbol || '')
-          .split('-')
-          .pop() ||
-        'UNKNOWN',
-    ).toUpperCase(),
-  }));
+      instruments = response.data.filter(isNseEquity).map((item) => ({
+        token: String(item.token),
+        symbol: String(item.name || item.symbol || '').trim(),
+        tradingSymbol: String(item.symbol || '').trim(),
+        companyName: String(item.name || '').trim() || null,
+        exchange: 'NSE',
+        instrumentType: String(
+          item.instrumenttype ||
+            String(item.symbol || '')
+              .split('-')
+              .pop() ||
+            'UNKNOWN',
+        ).toUpperCase(),
+      }));
 
-  instrumentsLoadedAt = Date.now();
-  return instruments;
+      instrumentsLoadedAt = Date.now();
+      return instruments;
+    })().finally(() => {
+      instrumentsPromise = null;
+    });
+  }
+
+  return instrumentsPromise;
 }
 
 async function quoteBatch(tokens) {

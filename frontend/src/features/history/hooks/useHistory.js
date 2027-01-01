@@ -19,7 +19,10 @@ const INITIAL_FILTERS = {
 
 export function useHistory() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const loader = useCallback(() => api.history(filters), [filters]);
+  const loader = useCallback(
+    ({ signal } = {}) => api.history(filters, { signal }),
+    [filters],
+  );
   const state = useAsync(loader);
   const update = (key, value) =>
     setFilters((current) => ({ ...current, [key]: value, ...(key !== 'page' ? { page: 1 } : {}) }));

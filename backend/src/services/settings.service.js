@@ -18,16 +18,23 @@ export async function getSettings() {
 export async function updateSettings(input) {
   const parsed = settingsSchema.parse(input);
   const updatedAt = new Date().toISOString();
-  await withTransaction(async (client) => {
-    for (const [key, value] of Object.entries(parsed)) {
+  const entries = Object.entries(parsed);
+  if (entries.length) {
+    const values = [];
+    const tuples = entries.map(([key, value], index) => {
+      const offset = index * 3;
+      values.push(key, String(value), updatedAt);
+      return `($${offset + 1}, $${offset + 2}, $${offset + 3})`;
+    });
+    await withTransaction(async (client) => {
       await client.query(
         `INSERT INTO settings(setting_key, setting_value, updated_at)
-         VALUES ($1, $2, $3)
+         VALUES ${tuples.join(', ')}
          ON CONFLICT(setting_key) DO UPDATE
          SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at`,
-        [key, String(value), updatedAt],
+        values,
       );
-    }
-  });
+    });
+  }
   return getSettings();
 }

@@ -20,6 +20,36 @@ import { isSnapshotMinute, isWithinMarketHours, nowIso } from '../utils/time.js'
 import { env } from '../config/env.js';
 
 let refreshLock = false;
+let marketCache = null;
+
+export function invalidateMarketCache() {
+  marketCache = null;
+}
+
+async function loadMarketCache() {
+  if (marketCache) return marketCache;
+  const [settings, allRows, latest, lastSuccessful] = await Promise.all([
+    getSettings(),
+    getLatestStocks(),
+    getLatestRefresh(),
+    getLastSuccessfulRefresh(),
+  ]);
+  const gainers = allRows.filter((row) => row.category === 'gainers');
+  const losers = allRows.filter((row) => row.category === 'losers');
+  marketCache = {
+    gainers,
+    losers,
+    topN: settings.topN,
+    minPrice: settings.minPrice,
+    lastUpdated: lastSuccessful?.completedAt || null,
+    totalStocksScanned: lastSuccessful?.stocksScanned || 0,
+    totalQualifyingStocks: lastSuccessful?.stocksQualifying || allRows.length,
+    latestRefresh: latest,
+    lastSuccessful,
+    stale: latest?.status === 'FAILED',
+  };
+  return marketCache;
+}
 
 export async function refreshMarket({ manual = false } = {}) {
   if (refreshLock)
@@ -100,6 +130,7 @@ export async function refreshMarket({ manual = false } = {}) {
       );
       await cleanupHistory(settings.historyDays, client);
     });
+    invalidateMarketCache();
     return {
       ok: true,
       manual,
@@ -136,6 +167,7 @@ export async function refreshMarket({ manual = false } = {}) {
       startedAt,
       completedAt,
     });
+    invalidateMarketCache();
     return {
       ok: false,
       manual,
@@ -148,32 +180,23 @@ export async function refreshMarket({ manual = false } = {}) {
 }
 
 export async function getMarketPayload(category = 'gainers') {
-  const [settings, allRows, latest, lastSuccessful] = await Promise.all([
-    getSettings(),
-    getLatestStocks(),
-    getLatestRefresh(),
-    getLastSuccessfulRefresh(),
-  ]);
-  const gainers = allRows.filter((row) => row.category === 'gainers');
-  const losers = allRows.filter((row) => row.category === 'losers');
-  const rows = category === 'losers' ? losers : gainers;
+  const cached = await loadMarketCache();
   const marketOpen = isWithinMarketHours(env.MARKET_OPEN, env.MARKET_CLOSE, env.MARKET_TIMEZONE);
   return {
-    rows,
     category,
-    gainers,
-    losers,
-    topN: settings.topN,
-    minPrice: settings.minPrice,
-    lastUpdated: lastSuccessful?.completedAt || null,
-    totalStocksScanned: lastSuccessful?.stocksScanned || 0,
-    totalQualifyingStocks: lastSuccessful?.stocksQualifying || allRows.length,
+    gainers: cached.gainers,
+    losers: cached.losers,
+    topN: cached.topN,
+    minPrice: cached.minPrice,
+    lastUpdated: cached.lastUpdated,
+    totalStocksScanned: cached.totalStocksScanned,
+    totalQualifyingStocks: cached.totalQualifyingStocks,
     dataSource: 'Angel One SmartAPI',
     marketStatus: marketOpen ? 'OPEN' : 'CLOSED',
     marketOpen,
-    latestRefresh: latest,
-    lastSuccessful,
-    stale: latest?.status === 'FAILED',
+    latestRefresh: cached.latestRefresh,
+    lastSuccessful: cached.lastSuccessful,
+    stale: cached.stale,
     angel: getAngelSessionStatus(),
   };
 }

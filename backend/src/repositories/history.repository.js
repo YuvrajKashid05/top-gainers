@@ -1,18 +1,32 @@
 import { db } from '../database/db.js';
 
+const HISTORY_INSERT_COLUMNS = `
+  rank, category, symbol, trading_symbol, token, ltp, previous_close, change_value,
+  change_percent, volume, traded_value, top_n_at_capture, min_price_at_capture, captured_at
+`;
+const HISTORY_COLUMN_COUNT = 14;
+const INSERT_BATCH_SIZE = 100;
+const EXPORT_CURSOR_BATCH_SIZE = 500;
+const EXPORT_MAX_ROWS = 100_000;
+
+function nextUtcDateIso(dateStr) {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  return next.toISOString();
+}
+
 export async function insertSnapshot(
   rows,
   { topN, minPrice, capturedAt, category = 'gainers' },
   client = db,
 ) {
-  for (const [index, row] of rows.entries()) {
-    await client.query(
-      `INSERT INTO top20_history (
-        rank, category, symbol, trading_symbol, token, ltp, previous_close, change_value,
-        change_percent, volume, traded_value, top_n_at_capture, min_price_at_capture, captured_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-      [
-        row.rank ?? index + 1,
+  for (let start = 0; start < rows.length; start += INSERT_BATCH_SIZE) {
+    const batch = rows.slice(start, start + INSERT_BATCH_SIZE);
+    const values = [];
+    const tuples = batch.map((row, batchIndex) => {
+      const offset = batchIndex * HISTORY_COLUMN_COUNT;
+      values.push(
+        row.rank ?? start + batchIndex + 1,
         row.category || category,
         row.symbol,
         row.tradingSymbol,
@@ -26,7 +40,16 @@ export async function insertSnapshot(
         topN,
         minPrice,
         capturedAt,
-      ],
+      );
+      const placeholders = Array.from(
+        { length: HISTORY_COLUMN_COUNT },
+        (_, colIndex) => `$${offset + colIndex + 1}`,
+      ).join(', ');
+      return `(${placeholders})`;
+    });
+    await client.query(
+      `INSERT INTO top20_history (${HISTORY_INSERT_COLUMNS}) VALUES ${tuples.join(', ')}`,
+      values,
     );
   }
 }
@@ -36,12 +59,15 @@ export async function cleanupHistory(historyDays, client = db) {
   await client.query(`DELETE FROM top20_history WHERE captured_at < $1`, [cutoff]);
 }
 
-function buildHistoryWhere({ date, symbol, rank, topN, category }) {
+export function buildHistoryWhere({ date, symbol, rank, topN, category }) {
   const where = [];
   const values = [];
   if (date) {
-    values.push(date);
-    where.push(`LEFT(captured_at, 10) = $${values.length}`);
+    values.push(`${date}T00:00:00.000Z`);
+    const startParam = `$${values.length}`;
+    values.push(nextUtcDateIso(date));
+    const endParam = `$${values.length}`;
+    where.push(`captured_at >= ${startParam} AND captured_at < ${endParam}`);
   }
   if (symbol) {
     values.push(`%${symbol}%`);
@@ -120,9 +146,69 @@ export async function getHistoryExport(filters = {}) {
      FROM top20_history ${clause}
      ORDER BY captured_at DESC, category ASC, rank ASC
      LIMIT $${values.length + 1}`,
-    [...values, 100000],
+    [...values, EXPORT_MAX_ROWS],
   );
   return rows;
+}
+
+export async function streamHistoryExport(
+  filters = {},
+  {
+    onBatch,
+    batchSize = EXPORT_CURSOR_BATCH_SIZE,
+    maxRows = EXPORT_MAX_ROWS,
+    shouldStop = () => false,
+    pool = db,
+  } = {},
+) {
+  const { clause, values } = buildHistoryWhere(filters);
+  const client = await pool.connect();
+  let inTransaction = false;
+  let cursorOpen = false;
+  let fetched = 0;
+
+  try {
+    await client.query('BEGIN');
+    inTransaction = true;
+    await client.query(
+      `DECLARE export_cursor NO SCROLL CURSOR FOR
+       SELECT ${HISTORY_SELECT_COLUMNS}
+       FROM top20_history ${clause}
+       ORDER BY captured_at DESC, category ASC, rank ASC
+       LIMIT $${values.length + 1}`,
+      [...values, maxRows],
+    );
+    cursorOpen = true;
+
+    while (!shouldStop()) {
+      const remaining = maxRows - fetched;
+      if (remaining <= 0) break;
+      const limit = Math.min(batchSize, remaining);
+      const { rows } = await client.query(`FETCH ${limit} FROM export_cursor`);
+      if (!rows.length) break;
+      fetched += rows.length;
+      const keepGoing = await onBatch(rows, fetched);
+      if (keepGoing === false || rows.length < limit) break;
+    }
+
+    if (cursorOpen) {
+      await client.query('CLOSE export_cursor');
+      cursorOpen = false;
+    }
+    await client.query('COMMIT');
+    inTransaction = false;
+    return fetched;
+  } catch (error) {
+    if (cursorOpen) {
+      await client.query('CLOSE export_cursor').catch(() => {});
+    }
+    if (inTransaction) {
+      await client.query('ROLLBACK').catch(() => {});
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function getHistoryCount() {

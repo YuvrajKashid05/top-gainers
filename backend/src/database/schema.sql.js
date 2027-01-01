@@ -32,7 +32,9 @@ ALTER TABLE top20_history ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAUL
 CREATE INDEX IF NOT EXISTS idx_stocks_category ON stocks(category);
 CREATE INDEX IF NOT EXISTS idx_history_captured_at ON top20_history(captured_at);
 CREATE INDEX IF NOT EXISTS idx_history_category ON top20_history(category);
+CREATE INDEX IF NOT EXISTS idx_history_category_captured_rank ON top20_history(category, captured_at DESC, rank ASC);
 CREATE INDEX IF NOT EXISTS idx_history_symbol ON top20_history(symbol);
+CREATE INDEX IF NOT EXISTS idx_history_trading_symbol ON top20_history(trading_symbol);
 CREATE INDEX IF NOT EXISTS idx_history_rank ON top20_history(rank);
 CREATE INDEX IF NOT EXISTS idx_refresh_started ON refresh_logs(started_at);
 `;

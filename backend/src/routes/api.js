@@ -74,11 +74,31 @@ router.post(
     });
   },
 );
+function privateRevalidate(_req, res, next) {
+  res.setHeader('Cache-Control', 'private, no-cache');
+  next();
+}
+
 router.use(requireAuth);
-router.get('/market/top', validate({ query: marketQuerySchema }), topController);
-router.get('/market/losers', losersController);
-router.get('/market/latest', validate({ query: marketQuerySchema }), latestController);
-router.get('/market/history', validate({ query: historyQuerySchema }), historyController);
+router.get(
+  '/market/top',
+  privateRevalidate,
+  validate({ query: marketQuerySchema }),
+  topController,
+);
+router.get('/market/losers', privateRevalidate, losersController);
+router.get(
+  '/market/latest',
+  privateRevalidate,
+  validate({ query: marketQuerySchema }),
+  latestController,
+);
+router.get(
+  '/market/history',
+  privateRevalidate,
+  validate({ query: historyQuerySchema }),
+  historyController,
+);
 router.get(
   '/market/history/export.csv',
   validate({ query: exportQuerySchema }),
@@ -91,12 +111,13 @@ router.get(
 );
 router.get(
   '/market/history/:symbol',
+  privateRevalidate,
   validate({ params: symbolParamsSchema }),
   symbolHistoryController,
 );
 router.post('/market/refresh', refreshLimiter, manualRefreshController);
-router.get('/market/status', statusController);
-router.get('/settings', getSettingsController);
+router.get('/market/status', privateRevalidate, statusController);
+router.get('/settings', privateRevalidate, getSettingsController);
 router.put('/settings', writeLimiter, validate({ body: settingsSchema }), putSettingsController);
 
 export default router;

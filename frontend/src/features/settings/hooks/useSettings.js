@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { api } from '@/services/api.js';
 import { useAsync } from '@/hooks/useAsync.js';
 export function useSettings(setTheme) {
-  const loader = useCallback(() => api.settings(), []);
+  const loader = useCallback(({ signal } = {}) => api.settings({ signal }), []);
   const state = useAsync(loader);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
