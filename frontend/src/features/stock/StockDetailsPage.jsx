@@ -31,9 +31,7 @@ export default function StockDetailsPage() {
       <section className="card p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-line pb-4 md:flex-row md:items-end">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
-              NSE Equity
-            </div>
+            <div className="text-xs font-medium text-ink-faint">NSE Equity</div>
             <h1 className="page-title mt-1">{latest.tradingSymbol}</h1>
             <p className="mt-0.5 text-sm text-ink-muted">{latest.symbol}</p>
           </div>
@@ -41,13 +39,22 @@ export default function StockDetailsPage() {
             <div className="num text-3xl font-semibold tracking-tight text-ink">
               {money(latest.ltp)}
             </div>
-            <div
-              className={`num mt-0.5 text-sm font-semibold ${
-                latest.changePercent >= 0 ? 'text-gain' : 'text-loss'
-              }`}
-            >
-              {percent(latest.changePercent)} · {latest.changeValue >= 0 ? '+' : ''}
-              {number(latest.changeValue)}
+            <div className="mt-1.5 flex items-center gap-2 md:justify-end">
+              <span
+                className={`change-pill ${
+                  latest.changePercent >= 0 ? 'change-pill-gain' : 'change-pill-loss'
+                }`}
+              >
+                {percent(latest.changePercent)}
+              </span>
+              <span
+                className={`num text-sm font-medium ${
+                  latest.changeValue >= 0 ? 'text-gain' : 'text-loss'
+                }`}
+              >
+                {latest.changeValue >= 0 ? '+' : ''}
+                {number(latest.changeValue)}
+              </span>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
+import { Link } from 'react-router-dom';
 import DataTable from '@/components/ui/DataTable.jsx';
-import { dateTime, integer, money, percent } from '@/utils/format.js';
+import { compactMoney, compactVolume, dateTime, integer, money, percent } from '@/utils/format.js';
 
 const columns = [
   {
@@ -14,8 +15,16 @@ const columns = [
     key: 'symbol',
     label: 'Symbol',
     align: 'left',
-    cellClassName: 'font-semibold text-ink',
-    render: (r) => r.tradingSymbol,
+    headerClassName: 'sticky-col',
+    cellClassName: 'sticky-col font-semibold text-ink shadow-[1px_0_0_rgb(var(--border-line)/0.6)]',
+    render: (r) => (
+      <Link
+        to={`/stock/${encodeURIComponent(r.tradingSymbol || r.symbol)}`}
+        className="hover:text-accent hover:underline"
+      >
+        {r.tradingSymbol}
+      </Link>
+    ),
   },
   {
     key: 'ltp',
@@ -30,7 +39,9 @@ const columns = [
     align: 'right',
     cellClassName: 'num',
     render: (r) => (
-      <span className={r.changePercent >= 0 ? 'font-semibold text-gain' : 'font-semibold text-loss'}>
+      <span
+        className={`change-pill ${r.changePercent >= 0 ? 'change-pill-gain' : 'change-pill-loss'}`}
+      >
         {percent(r.changePercent)}
       </span>
     ),
@@ -40,14 +51,14 @@ const columns = [
     label: 'Volume',
     align: 'right',
     cellClassName: 'num text-ink-muted',
-    render: (r) => integer(r.volume),
+    render: (r) => <span title={integer(r.volume)}>{compactVolume(r.volume)}</span>,
   },
   {
     key: 'tradedValue',
     label: 'Value',
     align: 'right',
     cellClassName: 'num text-ink-muted',
-    render: (r) => money(r.tradedValue),
+    render: (r) => <span title={money(r.tradedValue)}>{compactMoney(r.tradedValue)}</span>,
   },
   {
     key: 'topNAtCapture',
@@ -70,6 +81,7 @@ export default function HistoryTable({ rows, emptyMessage = 'No history matches 
     <DataTable
       columns={columns}
       rows={rows}
+      tableClassName="min-w-[720px]"
       getRowKey={(row) => row.id}
       emptyMessage={emptyMessage}
     />

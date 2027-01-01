@@ -102,9 +102,7 @@ export default function AuthGate({ children }) {
       <main className="flex min-h-screen items-center justify-center px-4 py-12">
         <div className="w-full max-w-md space-y-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
-              NSE Top Gainers
-            </p>
+            <p className="text-xs font-medium text-ink-faint">NSE Movers</p>
             <h1 className="page-title mt-1">Unable to connect</h1>
           </div>
           <Alert>{statusError}</Alert>
@@ -128,9 +126,7 @@ export default function AuthGate({ children }) {
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-[380px]">
         <div className="mb-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
-            NSE Top Gainers
-          </p>
+          <p className="text-xs font-medium text-ink-faint">NSE Movers</p>
           <h1 className="page-title mt-1">Sign in</h1>
           <p className="page-description">Enter your credentials to view market snapshots.</p>
         </div>

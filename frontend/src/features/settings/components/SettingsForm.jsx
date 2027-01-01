@@ -110,20 +110,32 @@ export default function SettingsForm({ settings, theme, saving, error, success, 
 
         <div className="space-y-4 p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-ink">Appearance</h2>
-          <Field label="Theme" htmlFor="theme">
-            <select
-              id="theme"
-              value={form.theme || theme}
-              onChange={(event) => set('theme', event.target.value)}
-              className="input max-w-[220px]"
+          <div>
+            <div className="field-label">Theme</div>
+            <div
+              role="radiogroup"
+              aria-label="Theme"
+              className="mt-2 inline-flex rounded-lg border border-line bg-subtle/80 p-1"
             >
-              {THEME_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option[0].toUpperCase() + option.slice(1)}
-                </option>
-              ))}
-            </select>
-          </Field>
+              {THEME_OPTIONS.map((option) => {
+                const selected = (form.theme || theme) === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => set('theme', option)}
+                    className={`rounded-md px-3.5 py-1.5 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      selected ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="space-y-4 bg-subtle/40 p-5 sm:p-6">

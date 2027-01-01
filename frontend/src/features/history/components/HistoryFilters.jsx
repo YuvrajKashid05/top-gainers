@@ -35,11 +35,14 @@ export default function HistoryFilters({ filters, apply, reset }) {
     reset();
   };
 
+  const hasActiveFilters = Boolean(filters.date || filters.symbol || filters.rank || filters.topN);
+  const hasDraftValues = Boolean(draft.date || draft.symbol || draft.rank || draft.topN);
+
   return (
     <Card>
       <form
         onSubmit={onSubmit}
-        className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.65fr_0.65fr_auto]"
+        className="grid gap-3.5 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.65fr_0.65fr_auto]"
       >
         <Field label="Date" htmlFor="history-date">
           <input
@@ -47,7 +50,7 @@ export default function HistoryFilters({ filters, apply, reset }) {
             type="date"
             value={draft.date}
             onChange={(e) => set('date', e.target.value)}
-            className="input num"
+            className="input num h-9 text-[13px]"
           />
         </Field>
         <Field label="Symbol" htmlFor="history-symbol">
@@ -56,7 +59,7 @@ export default function HistoryFilters({ filters, apply, reset }) {
             placeholder="e.g. SBIN"
             value={draft.symbol}
             onChange={(e) => set('symbol', e.target.value)}
-            className="input"
+            className="input h-9 text-[13px]"
           />
         </Field>
         <Field label="Rank" htmlFor="history-rank">
@@ -65,9 +68,10 @@ export default function HistoryFilters({ filters, apply, reset }) {
             type="number"
             min="1"
             max="100"
+            placeholder="1–100"
             value={draft.rank}
             onChange={(e) => set('rank', e.target.value)}
-            className="input num"
+            className="input num h-9 text-[13px]"
           />
         </Field>
         <Field label="Top N" htmlFor="history-topn">
@@ -76,16 +80,27 @@ export default function HistoryFilters({ filters, apply, reset }) {
             type="number"
             min="5"
             max="100"
+            placeholder="5–100"
             value={draft.topN}
             onChange={(e) => set('topN', e.target.value)}
-            className="input num"
+            className="input num h-9 text-[13px]"
           />
         </Field>
         <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-          <Button type="submit" variant="primary" className="flex-1 lg:flex-none">
+          <Button
+            type="submit"
+            variant="primary"
+            className="h-9 flex-1 px-3.5 text-xs lg:flex-none"
+          >
             <Search size={14} aria-hidden="true" /> Apply
           </Button>
-          <Button type="button" onClick={onReset}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={!hasActiveFilters && !hasDraftValues}
+            onClick={onReset}
+            className="h-9 px-3 text-xs"
+          >
             Clear
           </Button>
         </div>

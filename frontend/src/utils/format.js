@@ -22,6 +22,21 @@ export function dateTime(value) {
     new Date(value),
   );
 }
+export function compactVolume(value) {
+  if (value == null || Number.isNaN(Number(value))) return '—';
+  const num = Number(value);
+  if (num >= 1e7) return `${(num / 1e7).toFixed(2)} Cr`;
+  if (num >= 1e5) return `${(num / 1e5).toFixed(2)} L`;
+  if (num >= 1e3) return `${(num / 1e3).toFixed(1)} K`;
+  return integerFormatter.format(num);
+}
+export function compactMoney(value) {
+  if (value == null || Number.isNaN(Number(value))) return '—';
+  const num = Number(value);
+  if (num >= 1e7) return `₹${(num / 1e7).toFixed(2)} Cr`;
+  if (num >= 1e5) return `₹${(num / 1e5).toFixed(2)} L`;
+  return money(num);
+}
 export function shortTime(value) {
   if (!value) return '—';
   return new Intl.DateTimeFormat('en-IN', {

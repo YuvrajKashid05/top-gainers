@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import Button from '@/components/ui/Button.jsx';
 
 export default function Pagination({ page, totalPages, update }) {
@@ -31,14 +32,28 @@ export default function Pagination({ page, totalPages, update }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-      <Button
-        disabled={page <= 1}
-        onClick={() => update('page', page - 1)}
-        className="h-9 px-3 text-xs"
-      >
-        Previous
-      </Button>
+    <nav
+      aria-label="Pagination"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"
+    >
+      <div className="flex items-center gap-1.5">
+        <Button
+          disabled={page <= 1}
+          onClick={() => update('page', 1)}
+          ariaLabel="First page"
+          className="h-9 w-9 p-0"
+        >
+          <ChevronsLeft size={15} aria-hidden="true" />
+        </Button>
+        <Button
+          disabled={page <= 1}
+          onClick={() => update('page', page - 1)}
+          className="h-9 px-3 text-xs"
+        >
+          <ChevronLeft size={14} aria-hidden="true" />
+          <span>Previous</span>
+        </Button>
+      </div>
       <form
         onSubmit={handleSubmit}
         className="flex items-center gap-2 text-xs text-ink-muted"
@@ -63,13 +78,24 @@ export default function Pagination({ page, totalPages, update }) {
           Go
         </Button>
       </form>
-      <Button
-        disabled={page >= maxPage}
-        onClick={() => update('page', page + 1)}
-        className="h-9 px-3 text-xs"
-      >
-        Next
-      </Button>
-    </div>
+      <div className="flex items-center gap-1.5">
+        <Button
+          disabled={page >= maxPage}
+          onClick={() => update('page', page + 1)}
+          className="h-9 px-3 text-xs"
+        >
+          <span>Next</span>
+          <ChevronRight size={14} aria-hidden="true" />
+        </Button>
+        <Button
+          disabled={page >= maxPage}
+          onClick={() => update('page', maxPage)}
+          ariaLabel="Last page"
+          className="h-9 w-9 p-0"
+        >
+          <ChevronsRight size={15} aria-hidden="true" />
+        </Button>
+      </div>
+    </nav>
   );
 }

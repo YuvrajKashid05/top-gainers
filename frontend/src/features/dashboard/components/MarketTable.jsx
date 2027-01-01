@@ -1,7 +1,15 @@
 import { ExternalLink } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable.jsx';
 import { getAngelOneStockUrl } from '@/utils/angelOne.js';
-import { integer, money, number, percent, shortTime } from '@/utils/format.js';
+import {
+  compactMoney,
+  compactVolume,
+  integer,
+  money,
+  number,
+  percent,
+  shortTime,
+} from '@/utils/format.js';
 
 const columns = [
   {
@@ -16,7 +24,9 @@ const columns = [
     key: 'symbol',
     label: 'Symbol',
     align: 'left',
-    cellClassName: 'min-w-[160px]',
+    headerClassName: 'sticky-col',
+    cellClassName:
+      'sticky-col min-w-[170px] max-w-[230px] shadow-[1px_0_0_rgb(var(--border-line)/0.6)]',
     render: (row) => {
       const angelUrl = getAngelOneStockUrl(row);
       return (
@@ -33,7 +43,7 @@ const columns = [
               <span>{row.tradingSymbol}</span>
               <ExternalLink
                 size={12}
-                className="shrink-0 opacity-0 transition-opacity group-hover:opacity-75 group-focus-visible:opacity-75"
+                className="shrink-0 opacity-0 transition-opacity group-hover:opacity-70 group-focus-visible:opacity-70"
                 aria-hidden="true"
               />
             </a>
@@ -74,7 +84,7 @@ const columns = [
     cellClassName: 'num',
     render: (row) => (
       <span
-        className={row.changePercent >= 0 ? 'font-semibold text-gain' : 'font-semibold text-loss'}
+        className={`change-pill ${row.changePercent >= 0 ? 'change-pill-gain' : 'change-pill-loss'}`}
       >
         {percent(row.changePercent)}
       </span>
@@ -86,7 +96,7 @@ const columns = [
     align: 'right',
     sortable: true,
     cellClassName: 'num text-ink-muted',
-    render: (row) => integer(row.volume),
+    render: (row) => <span title={integer(row.volume)}>{compactVolume(row.volume)}</span>,
   },
   {
     key: 'tradedValue',
@@ -94,7 +104,7 @@ const columns = [
     align: 'right',
     sortable: true,
     cellClassName: 'num text-ink-muted',
-    render: (row) => money(row.tradedValue),
+    render: (row) => <span title={money(row.tradedValue)}>{compactMoney(row.tradedValue)}</span>,
   },
   {
     key: 'highPrice',
@@ -164,6 +174,7 @@ export default function MarketTable({
       rows={sorted}
       sort={sort}
       onSort={onSort}
+      tableClassName="min-w-[960px]"
       getRowKey={(row) => row.token || row.tradingSymbol}
       emptyMessage={emptyMessage}
     />

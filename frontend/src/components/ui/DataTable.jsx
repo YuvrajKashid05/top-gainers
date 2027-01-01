@@ -12,7 +12,7 @@ const sortAlignClass = {
   center: 'justify-center mx-auto',
 };
 
-/** @param {{columns: Array, rows: Array, getRowKey?: (row: object, index: number) => string|number, sort?: object, onSort?: (key: string) => void, emptyMessage?: string}} props */
+/** @param {{columns: Array, rows: Array, getRowKey?: (row: object, index: number) => string|number, sort?: object, onSort?: (key: string) => void, emptyMessage?: string, tableClassName?: string}} props */
 export default function DataTable({
   columns,
   rows,
@@ -20,11 +20,12 @@ export default function DataTable({
   sort,
   onSort,
   emptyMessage = 'No records available.',
+  tableClassName = 'min-w-[820px]',
 }) {
   return (
     <div className="table-shell">
       <div className="overflow-x-auto">
-        <table className="data-table">
+        <table className={`data-table ${tableClassName}`.trim()}>
           <thead>
             <tr>
               {columns.map((column) => {
