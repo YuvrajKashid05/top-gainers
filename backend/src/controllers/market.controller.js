@@ -46,64 +46,81 @@ export async function symbolHistoryController(req, res) {
   const { symbol } = req.validated.params;
   return res.json({ success: true, symbol, rows: await getSymbolHistory(symbol) });
 }
+const CSV_HEADERS = [
+  'Rank',
+  'Category',
+  'Symbol',
+  'Trading Symbol',
+  'Token',
+  'LTP',
+  'Previous Close',
+  'Change',
+  'Change %',
+  'Volume',
+  'Traded Value',
+  'Top N',
+  'Min Price',
+  'Captured At',
+];
+
+const EXPORT_CHUNK_SIZE = 500;
+
+function exportFilePrefix(category) {
+  return category === 'losers'
+    ? 'nse-top-losers-history'
+    : category === 'gainers'
+      ? 'nse-top-gainers-history'
+      : 'nse-top-movers-history';
+}
+
 export async function historyCsvController(req, res) {
   const rows = await getHistoryExport(req.validated.query);
-  const headers = [
-    'Rank',
-    'Category',
-    'Symbol',
-    'Trading Symbol',
-    'Token',
-    'LTP',
-    'Previous Close',
-    'Change',
-    'Change %',
-    'Volume',
-    'Traded Value',
-    'Top N',
-    'Min Price',
-    'Captured At',
-  ];
-  const csv = [
-    headers,
-    ...rows.map((row) => [
-      row.rank,
-      row.category || 'gainers',
-      row.symbol,
-      row.tradingSymbol,
-      row.token,
-      row.ltp,
-      row.previousClose,
-      row.changeValue,
-      row.changePercent,
-      row.volume,
-      row.tradedValue,
-      row.topNAtCapture,
-      row.minPriceAtCapture,
-      formatIndianDateTime(row.capturedAt, env.MARKET_TIMEZONE),
-    ]),
-  ]
-    .map((row) => row.map(csvEscape).join(','))
-    .join('\n');
-  const filePrefix =
-    req.validated.query.category === 'losers'
-      ? 'nse-top-losers-history'
-      : req.validated.query.category === 'gainers'
-        ? 'nse-top-gainers-history'
-        : 'nse-top-movers-history';
+  const filePrefix = exportFilePrefix(req.validated.query.category);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}.csv"`);
-  return res.send(csv);
+  res.setHeader('Cache-Control', 'no-store');
+  res.write(`${CSV_HEADERS.map(csvEscape).join(',')}\n`);
+  for (let i = 0; i < rows.length; i += EXPORT_CHUNK_SIZE) {
+    const chunk = rows
+      .slice(i, i + EXPORT_CHUNK_SIZE)
+      .map((row) =>
+        [
+          row.rank,
+          row.category || 'gainers',
+          row.symbol,
+          row.tradingSymbol,
+          row.token,
+          row.ltp,
+          row.previousClose,
+          row.changeValue,
+          row.changePercent,
+          row.volume,
+          row.tradedValue,
+          row.topNAtCapture,
+          row.minPriceAtCapture,
+          formatIndianDateTime(row.capturedAt, env.MARKET_TIMEZONE),
+        ]
+          .map(csvEscape)
+          .join(','),
+      )
+      .join('\n');
+    res.write(i + EXPORT_CHUNK_SIZE < rows.length ? `${chunk}\n` : chunk);
+  }
+  return res.end();
 }
 export async function historyJsonController(req, res) {
   const rows = await getHistoryExport(req.validated.query);
-  const filePrefix =
-    req.validated.query.category === 'losers'
-      ? 'nse-top-losers-history'
-      : req.validated.query.category === 'gainers'
-        ? 'nse-top-gainers-history'
-        : 'nse-top-movers-history';
+  const filePrefix = exportFilePrefix(req.validated.query.category);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}.json"`);
-  return res.json({ exportedAt: new Date().toISOString(), rows });
+  res.setHeader('Cache-Control', 'no-store');
+  res.write(`{"exportedAt":${JSON.stringify(new Date().toISOString())},"rows":[`);
+  for (let i = 0; i < rows.length; i += EXPORT_CHUNK_SIZE) {
+    const chunk = rows
+      .slice(i, i + EXPORT_CHUNK_SIZE)
+      .map((row) => JSON.stringify(row))
+      .join(',');
+    res.write(i === 0 ? chunk : `,${chunk}`);
+  }
+  return res.end(']}');
 }

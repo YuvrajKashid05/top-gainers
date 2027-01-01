@@ -57,13 +57,27 @@ function queryString(params) {
   );
 }
 
-async function download(format, params) {
-  const path = `/api/market/history/export.${format}?${queryString(params)}`;
-  const response = await fetchWithTimeout(
-    `${API_BASE}${path}`,
-    { headers: authHeaders() },
-    EXPORT_TIMEOUT_MS,
+async function download(format, params = {}) {
+  const exportParams = Object.fromEntries(
+    Object.entries(params).filter(([key]) => key !== 'page' && key !== 'pageSize'),
   );
+  const query = queryString(exportParams).toString();
+  const path = `/api/market/history/export.${format}${query ? `?${query}` : ''}`;
+  let response;
+  try {
+    response = await fetchWithTimeout(
+      `${API_BASE}${path}`,
+      { headers: authHeaders(), cache: 'no-store' },
+      EXPORT_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        'Export failed to connect to the backend. Please verify the server is running and try again, or narrow the filters.',
+      );
+    }
+    throw error;
+  }
   handleUnauthorized(path, response.status, true);
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
@@ -74,14 +88,16 @@ async function download(format, params) {
   const link = document.createElement('a');
   link.href = url;
   const categoryLabel =
-    params.category === 'losers'
+    exportParams.category === 'losers'
       ? 'losers'
-      : params.category === 'gainers'
+      : exportParams.category === 'gainers'
         ? 'gainers'
         : 'movers';
   link.download = `nse-top-${categoryLabel}-history.${format}`;
+  document.body.appendChild(link);
   link.click();
-  setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+  link.remove();
+  setTimeout(() => window.URL.revokeObjectURL(url), 10_000);
 }
 
 export const api = {

@@ -42,15 +42,26 @@ export function nowIso() {
   return new Date().toISOString();
 }
 
+const indianDateTimeFormatters = new Map();
+
+function getIndianDateTimeFormatter(timeZone) {
+  let formatter = indianDateTimeFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-IN', {
+      timeZone,
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+    });
+    indianDateTimeFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 export function formatIndianDateTime(value, timeZone = 'Asia/Kolkata') {
   if (!value) return '';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat('en-IN', {
-    timeZone,
-    dateStyle: 'medium',
-    timeStyle: 'medium',
-  }).format(date);
+  return getIndianDateTimeFormatter(timeZone).format(date);
 }
 
 export function marketNowParts(timeZone = 'Asia/Kolkata', date = new Date()) {

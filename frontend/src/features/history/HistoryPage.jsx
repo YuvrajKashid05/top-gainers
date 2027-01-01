@@ -17,6 +17,7 @@ const CATEGORIES = [
 export default function HistoryPage() {
   const { data, loading, error, filters, update, apply, reset } = useHistory();
   const [exportError, setExportError] = useState('');
+  const [exportingFormat, setExportingFormat] = useState('');
   const category = filters.category === 'losers' ? 'losers' : 'gainers';
   const result = data || { rows: [], totalPages: 1, page: 1, total: 0, pageSize: filters.pageSize };
   const pageSize = result.pageSize || filters.pageSize || 50;
@@ -31,11 +32,15 @@ export default function HistoryPage() {
   };
 
   const exportFile = async (format) => {
+    if (exportingFormat) return;
     setExportError('');
+    setExportingFormat(format);
     try {
       await api.downloadHistory(format, filters);
     } catch (exportFailure) {
       setExportError(exportFailure.message);
+    } finally {
+      setExportingFormat('');
     }
   };
   return (
@@ -104,11 +109,21 @@ export default function HistoryPage() {
           )}
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => exportFile('csv')} className="h-9 px-3 text-xs">
-            <Download size={14} aria-hidden="true" /> Export CSV
+          <Button
+            onClick={() => exportFile('csv')}
+            disabled={Boolean(exportingFormat)}
+            className="h-9 px-3 text-xs"
+          >
+            <Download size={14} aria-hidden="true" />{' '}
+            {exportingFormat === 'csv' ? 'Exporting…' : 'Export CSV'}
           </Button>
-          <Button onClick={() => exportFile('json')} className="h-9 px-3 text-xs">
-            <Download size={14} aria-hidden="true" /> Export JSON
+          <Button
+            onClick={() => exportFile('json')}
+            disabled={Boolean(exportingFormat)}
+            className="h-9 px-3 text-xs"
+          >
+            <Download size={14} aria-hidden="true" />{' '}
+            {exportingFormat === 'json' ? 'Exporting…' : 'Export JSON'}
           </Button>
         </div>
       </div>

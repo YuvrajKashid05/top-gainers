@@ -36,7 +36,7 @@ export async function cleanupHistory(historyDays, client = db) {
   await client.query(`DELETE FROM top20_history WHERE captured_at < $1`, [cutoff]);
 }
 
-export async function getHistory({ date, symbol, rank, topN, category, page = 1, pageSize = 50 }) {
+function buildHistoryWhere({ date, symbol, rank, topN, category }) {
   const where = [];
   const values = [];
   if (date) {
@@ -59,7 +59,20 @@ export async function getHistory({ date, symbol, rank, topN, category, page = 1,
     values.push(category);
     where.push(`category = $${values.length}`);
   }
-  const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  return {
+    clause: where.length ? `WHERE ${where.join(' AND ')}` : '',
+    values,
+  };
+}
+
+const HISTORY_SELECT_COLUMNS = `id::double precision AS id, rank, category, symbol, trading_symbol AS "tradingSymbol",
+  token, ltp, previous_close AS "previousClose", change_value AS "changeValue",
+  change_percent AS "changePercent", volume, traded_value AS "tradedValue",
+  top_n_at_capture AS "topNAtCapture",
+  min_price_at_capture AS "minPriceAtCapture", captured_at AS "capturedAt"`;
+
+export async function getHistory({ date, symbol, rank, topN, category, page = 1, pageSize = 50 }) {
+  const { clause, values } = buildHistoryWhere({ date, symbol, rank, topN, category });
   const countResult = await db.query(
     `SELECT COUNT(*) AS count FROM top20_history ${clause}`,
     values,
@@ -68,11 +81,7 @@ export async function getHistory({ date, symbol, rank, topN, category, page = 1,
   const offset = (page - 1) * pageSize;
   const pageValues = [...values, pageSize, offset];
   const result = await db.query(
-    `SELECT id::double precision AS id, rank, category, symbol, trading_symbol AS "tradingSymbol",
-      token, ltp, previous_close AS "previousClose", change_value AS "changeValue",
-      change_percent AS "changePercent", volume, traded_value AS "tradedValue",
-      top_n_at_capture AS "topNAtCapture",
-      min_price_at_capture AS "minPriceAtCapture", captured_at AS "capturedAt"
+    `SELECT ${HISTORY_SELECT_COLUMNS}
      FROM top20_history ${clause}
      ORDER BY captured_at DESC, category ASC, rank ASC
      LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
@@ -105,7 +114,15 @@ export async function getSymbolHistory(symbol, limit = 200) {
 }
 
 export async function getHistoryExport(filters = {}) {
-  return (await getHistory({ ...filters, page: 1, pageSize: 100000 })).rows;
+  const { clause, values } = buildHistoryWhere(filters);
+  const { rows } = await db.query(
+    `SELECT ${HISTORY_SELECT_COLUMNS}
+     FROM top20_history ${clause}
+     ORDER BY captured_at DESC, category ASC, rank ASC
+     LIMIT $${values.length + 1}`,
+    [...values, 100000],
+  );
+  return rows;
 }
 
 export async function getHistoryCount() {
