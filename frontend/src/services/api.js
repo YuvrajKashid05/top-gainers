@@ -37,7 +37,9 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   } catch (error) {
     if (error?.name === 'AbortError') {
       if (timedOut) {
-        throw new Error('Connection timed out. Please verify the backend is running and try again.');
+        throw new Error(
+          'Connection timed out. Please verify the backend is running and try again.',
+        );
       }
       throw error;
     }

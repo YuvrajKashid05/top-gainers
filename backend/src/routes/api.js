@@ -80,12 +80,7 @@ function privateRevalidate(_req, res, next) {
 }
 
 router.use(requireAuth);
-router.get(
-  '/market/top',
-  privateRevalidate,
-  validate({ query: marketQuerySchema }),
-  topController,
-);
+router.get('/market/top', privateRevalidate, validate({ query: marketQuerySchema }), topController);
 router.get('/market/losers', privateRevalidate, losersController);
 router.get(
   '/market/latest',

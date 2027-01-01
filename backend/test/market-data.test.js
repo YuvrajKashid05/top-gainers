@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  isNseEquity,
-  normalizeQuote,
-  splitAndSortMovers,
-} from '../src/services/angel.service.js';
+import { isNseEquity, normalizeQuote, splitAndSortMovers } from '../src/services/angel.service.js';
 import {
   formatIndianDateTime,
   isMarketHoliday,
@@ -57,15 +53,30 @@ test('normalizes losers and sorts gainers/losers with the same NSE EQ minPrice r
 
   // Rejects non-negative change for losers, accepts negative above minPrice, rejects <= minPrice
   assert.equal(
-    normalizeQuote({ symbolToken: '1', ltp: 50, close: 50, percentChange: 0 }, instrumentMap, 20, 'losers'),
+    normalizeQuote(
+      { symbolToken: '1', ltp: 50, close: 50, percentChange: 0 },
+      instrumentMap,
+      20,
+      'losers',
+    ),
     null,
   );
   assert.equal(
-    normalizeQuote({ symbolToken: '1', ltp: 51, close: 50, percentChange: 2 }, instrumentMap, 20, 'losers'),
+    normalizeQuote(
+      { symbolToken: '1', ltp: 51, close: 50, percentChange: 2 },
+      instrumentMap,
+      20,
+      'losers',
+    ),
     null,
   );
   assert.equal(
-    normalizeQuote({ symbolToken: '1', ltp: 20, close: 25, percentChange: -20 }, instrumentMap, 20, 'losers'),
+    normalizeQuote(
+      { symbolToken: '1', ltp: 20, close: 25, percentChange: -20 },
+      instrumentMap,
+      20,
+      'losers',
+    ),
     null,
   );
   const loser = normalizeQuote(
@@ -79,12 +90,21 @@ test('normalizes losers and sorts gainers/losers with the same NSE EQ minPrice r
 
   // 'all' mode keeps both positive and negative movers while still requiring ltp > minPrice
   assert.equal(
-    normalizeQuote({ symbolToken: '1', ltp: 20, close: 25, percentChange: -20 }, instrumentMap, 20, 'all'),
+    normalizeQuote(
+      { symbolToken: '1', ltp: 20, close: 25, percentChange: -20 },
+      instrumentMap,
+      20,
+      'all',
+    ),
     null,
   );
   assert.equal(
-    normalizeQuote({ symbolToken: '1', ltp: 25, close: 20, percentChange: 25 }, instrumentMap, 20, 'all')
-      .changePercent,
+    normalizeQuote(
+      { symbolToken: '1', ltp: 25, close: 20, percentChange: 25 },
+      instrumentMap,
+      20,
+      'all',
+    ).changePercent,
     25,
   );
 

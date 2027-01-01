@@ -53,7 +53,7 @@ test('batches replaceLatestStocks into multi-row INSERT statements', async () =>
   );
   assert.equal(calls.length, 2);
   assert.equal(calls[0].sql, 'DELETE FROM stocks');
-  assert.match(calls[1].sql, /^INSERT INTO stocks \(.+\) VALUES \(/);
+  assert.match(calls[1].sql, /^INSERT INTO stocks \([\s\S]+?\) VALUES \(/);
   assert.equal(calls[1].params.length, 40 * 22);
 
   // 200 rows (topN=100 gainers + losers): 1 DELETE + 4 batches of 50
@@ -101,7 +101,11 @@ test('buildHistoryWhere uses an indexable UTC range instead of LEFT(captured_at,
   const result = buildHistoryWhere({ date: '2026-12-31', category: 'gainers' });
   assert.equal(result.clause.includes('LEFT('), false);
   assert.match(result.clause, /captured_at >= \$1 AND captured_at < \$2/);
-  assert.deepEqual(result.values, ['2026-12-31T00:00:00.000Z', '2027-01-01T00:00:00.000Z', 'gainers']);
+  assert.deepEqual(result.values, [
+    '2026-12-31T00:00:00.000Z',
+    '2027-01-01T00:00:00.000Z',
+    'gainers',
+  ]);
 });
 
 test('streamHistoryExport streams batches via SQL cursor and releases client cleanly', async () => {

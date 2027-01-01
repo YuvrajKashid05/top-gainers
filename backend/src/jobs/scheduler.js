@@ -26,7 +26,9 @@ export function scheduleWithCurrentSettings() {
       try {
         const result = await refreshMarket({ manual: false });
         if (!result.skipped)
-          console.log(`[scheduler] ${result.ok ? 'success' : 'failure'} topN=${result.topN ?? 'n/a'}`);
+          console.log(
+            `[scheduler] ${result.ok ? 'success' : 'failure'} topN=${result.topN ?? 'n/a'}`,
+          );
       } catch (error) {
         console.error(
           '[scheduler] refresh error:',

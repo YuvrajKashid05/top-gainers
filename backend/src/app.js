@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
@@ -39,6 +40,7 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
   app.use(helmet());
+  app.use(compression());
   app.use(
     cors({
       origin(origin, callback) {

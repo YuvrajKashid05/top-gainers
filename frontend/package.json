@@ -10,14 +10,14 @@
     "format": "prettier --write . --ignore-path ../.prettierignore",
     "format:check": "prettier --check . --ignore-path ../.prettierignore",
     "lint": "eslint .",
+    "test": "node --test",
     "check": "npm run format:check && npm run lint && npm run build"
   },
   "dependencies": {
     "lucide-react": "^0.544.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "react-router-dom": "^7.9.3",
-    "recharts": "^3.2.1"
+    "react-router-dom": "^7.9.3"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.2.0",

@@ -83,10 +83,9 @@ export async function replaceLatestStocks(rows, client = db) {
 
 export async function getLatestStocks(category) {
   if (category) {
-    const { rows } = await db.query(
-      'SELECT * FROM stocks WHERE category = $1 ORDER BY rank ASC',
-      [category],
-    );
+    const { rows } = await db.query('SELECT * FROM stocks WHERE category = $1 ORDER BY rank ASC', [
+      category,
+    ]);
     return rows.map(mapStock);
   }
   const { rows } = await db.query('SELECT * FROM stocks ORDER BY category ASC, rank ASC');

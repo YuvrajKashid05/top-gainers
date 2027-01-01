@@ -148,12 +148,7 @@ const columns = [
   },
 ];
 
-function MarketTable({
-  rows,
-  sort,
-  setSort,
-  emptyMessage = 'No market rows available.',
-}) {
+function MarketTable({ rows, sort, setSort, emptyMessage = 'No market rows available.' }) {
   const sorted = useMemo(
     () =>
       [...rows].sort((a, b) => {
