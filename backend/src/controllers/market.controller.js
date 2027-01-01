@@ -1,3 +1,5 @@
+import { env } from '../config/env.js';
+import { getSchedulerStatus } from '../jobs/scheduler.js';
 import {
   getHistory,
   getSymbolHistory,
@@ -6,8 +8,6 @@ import {
 import { getLatestStocks } from '../repositories/stock.repository.js';
 import { getDatabaseStatus, getMarketPayload, refreshMarket } from '../services/market.service.js';
 import { getSettings } from '../services/settings.service.js';
-import { getSchedulerStatus } from '../jobs/scheduler.js';
-import { env } from '../config/env.js';
 import { formatIndianDateTime } from '../utils/time.js';
 
 function csvEscape(value) {
@@ -46,24 +46,24 @@ export async function symbolHistoryController(req, res) {
   const { symbol } = req.validated.params;
   return res.json({ success: true, symbol, rows: await getSymbolHistory(symbol) });
 }
+const drainWaiters = new WeakMap();
+
 function writeWithBackpressure(res, chunk) {
   if (res.destroyed || res.writableEnded) return Promise.resolve(false);
+  if (!drainWaiters.has(res)) {
+    // One listener per response: compression() does not let res.off() remove 'drain' listeners.
+    const waiter = { resolve: null };
+    drainWaiters.set(res, waiter);
+    const wake = (ok) => {
+      waiter.resolve?.(ok);
+      waiter.resolve = null;
+    };
+    res.on('drain', () => wake(true));
+    res.on('close', () => wake(false));
+  }
   if (res.write(chunk)) return Promise.resolve(true);
   return new Promise((resolve) => {
-    const cleanup = () => {
-      res.off('drain', onDrain);
-      res.off('close', onClose);
-    };
-    const onDrain = () => {
-      cleanup();
-      resolve(true);
-    };
-    const onClose = () => {
-      cleanup();
-      resolve(false);
-    };
-    res.once('drain', onDrain);
-    res.once('close', onClose);
+    drainWaiters.get(res).resolve = resolve;
   });
 }
 
